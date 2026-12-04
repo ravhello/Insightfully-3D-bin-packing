@@ -1,0 +1,83 @@
+{
+  "box": [
+    {
+      "name": "Bin A",
+      "WHD": [120, 90, 90],
+      "weight": 75
+    },
+    {
+      "name": "Bin B",
+      "WHD": [120, 90, 90],
+      "weight": 80
+    }
+  ],
+  "item": [
+    {
+      "name": "A01",
+      "WHD": [59, 35, 43],
+      "weight": 15,
+      "loadbear": 60
+    },
+    {
+      "name": "A02",
+      "WHD": [59, 35, 43],
+      "weight": 17,
+      "loadbear": 60
+    },
+    {
+      "name": "A03",
+      "WHD": [59, 35, 43],
+      "weight": 14,
+      "loadbear": 60
+    },
+    {
+      "name": "A04",
+      "WHD": [59, 35, 43],
+      "weight": 16,
+      "loadbear": 60
+    },
+    {
+      "name": "A05",
+      "WHD": [59, 29, 43],
+      "weight": 19,
+      "loadbear": 60
+    },
+    {
+      "name": "A06",
+      "WHD": [59, 29, 43],
+      "weight": 15,
+      "loadbear": 60
+    },
+    {
+      "name": "A07",
+      "WHD": [45, 27, 38],
+      "weight": 12,
+      "loadbear": 60
+    },
+    {
+      "name": "A08",
+      "WHD": [45, 27, 38],
+      "weight": 16,
+      "loadbear": 60
+    },
+    {
+      "name": "A09",
+      "WHD": [45, 27, 38],
+      "weight": 14,
+      "loadbear": 60
+    },
+    {
+      "name": "A10",
+      "WHD": [38, 22, 32],
+      "weight": 15,
+      "loadbear": 60
+    },
+    {
+      "name": "A11",
+      "WHD": [132, 35, 65],
+      "weight": 12,
+      "loadbear": 60
+    }
+  ],
+  "binding": []
+}

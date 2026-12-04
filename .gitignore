@@ -4,9 +4,9 @@ dist
 *.egg-info
 .pypirc
 .vscode
+/.pytest_cache/
+/.venv/
+/node_modules/
 venv
-test
 setup.py
-venv
 debug.log
-test*

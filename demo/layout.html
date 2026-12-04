@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3D load planning · Synthetic demo</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, Segoe UI, sans-serif; background: #0e1a2c; color: #e5eef7; }
+    body { margin: 0; }
+    main { max-width: 1060px; margin: auto; padding: 46px 24px; }
+    .scenario { color: #70e0ce; font-size: .83rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 8px 0 0; font-size: clamp(2.5rem, 6vw, 4rem); line-height: 1.08; letter-spacing: -.05em; }
+    h2 { margin: 25px 0 8px; font-size: 1.24rem; }
+    p { color: #b7c8da; max-width: 68ch; line-height: 1.55; }
+    .metrics, .views { display: grid; gap: 12px; }
+    .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 25px 0; }
+    .metrics div { border: 1px solid #30455e; background: #16263b; padding: 13px 15px; border-radius: 12px; }
+    dt { color: #b7c8da; font-size: .86rem; }
+    dd { margin: 3px 0 0; font-size: clamp(1.55rem, 4vw, 2.2rem); font-weight: 750; }
+    .views { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+    .views svg { display: block; width: 100%; height: auto; }
+    .table-area { overflow-x: auto; border: 1px solid #30455e; border-radius: 12px; }
+    .table-area:focus-visible { outline: 2px solid #70e0ce; outline-offset: 3px; }
+    table { text-align: left; width: 100%; border-collapse: collapse; min-width: 505px; }
+    th, td { padding: .65rem .85rem; border-bottom: 1px solid #30455e; }
+    tbody tr:last-child > * { border-bottom: 0; }
+    thead { background: #16263b; }
+    .unplaced { color: #f7b76b; font-weight: 680; }
+    @media (max-width: 620px) {
+      main { padding: 29px 16px; }
+      .views { grid-template-columns: 1fr; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <span class="scenario">Synthetic scenario</span>
+      <h1>3D load planning</h1>
+      <p>Two bins and a set of sample cartons. The solver tries feasible placements within bin dimensions, payload limits and stacking constraints.</p>
+    </header>
+    <dl class="metrics">$metrics</dl>
+    <section aria-label="Isometric view of both bins" class="views">$views</section>
+    <h2 id="manifest">Placement manifest</h2>
+    <p>Positions and placed dimensions are shown in solver X × Y × Z order. Y is vertical. The oversize carton deliberately exceeds both bins.</p>
+    <div class="table-area" tabindex="0" role="region" aria-labelledby="manifest">
+      <table>
+        <thead><tr><th scope="col">Carton</th><th scope="col">Bin</th><th scope="col">Position (cm)</th><th scope="col">Dimensions (cm)</th><th scope="col">Weight (kg)</th></tr></thead>
+        <tbody>$rows</tbody>
+      </table>
+    </div>
+    <p>Volume occupied is placed carton volume divided by the combined volume of both bins. The support-area threshold is set to $support. This is one heuristic result for the synthetic input.</p>
+  </main>
+</body>
+</html>

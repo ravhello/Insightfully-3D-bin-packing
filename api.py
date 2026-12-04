@@ -1,209 +1,284 @@
+"""Local JSON API for the 3D packing engine."""
 
-import flask, json, random
-from py3dbp import Packer, Bin, Item
-from flask_cors import cross_origin
+import json
+from decimal import Decimal
+from pathlib import Path
+from random import Random
 
-# init flask
-app = flask.Flask(__name__)
+from flask import Flask, request
+from werkzeug.exceptions import BadRequest, RequestEntityTooLarge, UnsupportedMediaType
 
-# load data
-with open('widadvance.json',encoding='utf-8') as f:
-    alldata = json.load(f)
+from py3dbp import Bin, Item, Packer
 
-# a simple page that says hello
-@app.route('/')
-@cross_origin()
-def hello():
+app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
 
-    hello_world = '''
-    welcome to 3D packing prob API_1.1 <br>
-    <br>
-    <br>
-    update 1.1  : <br>
-
-    Added stability rule : <br>
-    1. Define a support ratio, if the ratio below the support surface does not exceed this ratio, compare the second rule.<br>
-    2. If there is no support under any vertices of the bottom of the item, then fit = False.<br>
+MAX_BOXES = 4
+MAX_ITEMS = 128
+MAX_BINDING_GROUPS = 32
+MAX_NAME_LENGTH = 100
+MAX_MEASUREMENT = 1_000_000
+MEASUREMENT_PRECISION = 3
+EXAMPLE_DATA = Path(__file__).with_name("widadvance.json")
 
 
-    '''
-    return hello_world
+class PayloadError(ValueError):
+    """The request does not meet the API's packing contract."""
 
 
-# get all item and box information
-@app.route("/getAllData", methods=["POST","GET"])
-@cross_origin()
-def getAllItemAndBoxAPI():
-    ''' get all item and box information '''
-    if flask.request.method == "POST":
-        alldata["Success"] = True
-        return flask.jsonify(alldata)
-    else :
-        return {"Success": False,"Reason":"can't use GET"}
+@app.errorhandler(PayloadError)
+def invalid_payload(error):
+    return {"Success": False, "Reason": str(error)}, 400
 
 
-# cal packing 
-@app.route("/calPacking", methods=["POST"])
-@cross_origin()
-def mkResultAPI():
-    '''
-    '''
-    res = {"Success": False}
-    if flask.request.method == "POST":
-        q= eval(flask.request.data.decode('utf-8'))
-        if 'box' in q.keys() and 'item' in q.keys() and 'binding' in q.keys():
-            try :
-                packer,box,binding = getBoxAndItem(q)
-            except :
-                res["Reason"] = "input data err"
-                return res
-            try :
-                # calculate packing
-                packer.pack(bigger_first=True,distribute_items=False,fix_point=True,binding=binding,
-                number_of_decimals=0)
-                box = packer.bins[0]
-                # make box dict
-                box_r = makeDictBox(box)
-                # make item dict
-                fitItem,unfitItem = [],[]
-                for item in box.items:
-                    fitItem.append(makeDictItem(item))
-                
-                for item in box.unfitted_items:
-                    unfitItem.append(makeDictItem(item))
-
-                # for unfitem in box
-                # make response
-                res["Success"] = True
-                res["data"] = {
-                    "box" : box_r,
-                    "fitItem" : fitItem,
-                    "unfitItem": unfitItem
-                }
-                # print(len(res["data"]["unfitItem"]))
-                return res
-            except Exception as e:
-                res['Reason'] = 'cal packing err'
-                return res
-        else :
-            res['Reason'] = 'box or item not in input data'
-            return res
-    else :
-        res['Reason'] = 'method not POST'
-        return res
+@app.errorhandler(BadRequest)
+def invalid_json(_error):
+    return {"Success": False, "Reason": "Invalid JSON request body."}, 400
 
 
-def makeDictBox(box):
-    position = (int(box.width)/2,int(box.height)/2,int(box.depth)/2)
-    r = {
-            "partNumber" : box.partno,
-            "position" : position,
-            "WHD" : (int(box.width),int(box.height),int(box.depth)),
-            "weight" : int(box.max_weight),
-            "gravity" : box.gravity
-        }
-    return [r]
+@app.errorhandler(UnsupportedMediaType)
+def invalid_content_type(_error):
+    return {"Success": False, "Reason": "Use Content-Type: application/json."}, 415
 
 
-def makeDictItem(item):
-    ''' '''
-
-    if item.rotation_type == 0:
-        pos = (int(item.position[0]) + int(item.width)//2,int(item.position[1])+ int(item.height)//2,int(item.position[2])+ int(item.depth)//2)
-        whd = (int(item.width),int(item.height),int(item.depth))
-    elif item.rotation_type == 1:
-        pos = (int(item.position[0])+ int(item.height)//2,int(item.position[1]) + int(item.width)//2,int(item.position[2])+ int(item.depth)//2)
-        whd = (int(item.height),int(item.width),int(item.depth))
-    elif item.rotation_type == 2:
-        pos = (int(item.position[0])+ int(item.height)//2,int(item.position[1])+ int(item.depth)//2,int(item.position[2]) + int(item.width)//2)
-        whd = (int(item.height),int(item.depth),int(item.width))
-    elif item.rotation_type == 3:
-        pos = (int(item.position[0])+ int(item.depth)//2,int(item.position[1])+ int(item.height)//2,int(item.position[2]) + int(item.width)//2)
-        whd = (int(item.depth),int(item.height),int(item.width))
-    elif item.rotation_type == 4:
-        pos = (int(item.position[0])+ int(item.depth)//2,int(item.position[1]) + int(item.width)//2,int(item.position[2])+ int(item.height)//2)
-        whd = (int(item.depth),int(item.width),int(item.height))
-    elif item.rotation_type == 5:
-        pos = (int(item.position[0]) + int(item.width)//2,int(item.position[1])+ int(item.depth)//2,int(item.position[2])+ int(item.height)//2)
-        whd = (int(item.width),int(item.depth),int(item.height))
-    
-    r = {
-        "partNumber" : item.partno,
-        "name" : item.name,
-        "type" : item.typeof,
-        "color" : item.color,
-        "position" : pos,
-        "rotationType" : item.rotation_type,
-        "WHD" : whd,
-        "weight" : int(item.weight)
-    }
-
-    return r
+@app.errorhandler(RequestEntityTooLarge)
+def request_too_large(_error):
+    return {"Success": False, "Reason": "Request body exceeds 64 KiB."}, 413
 
 
-def getBoxAndItem(data):
-    ''' '''
-    # init packer
-    packer = Packer()
-    # get bin data
-    box_data = data["box"][0]
-    box = Bin(
-        partno=box_data['name'],
-        WHD=box_data['WHD'],
-        max_weight=box_data['weight'],
-        corner=box_data['coner'],
-        put_type=box_data['openTop'][0]
+def _object(value, field):
+    if not isinstance(value, dict):
+        raise PayloadError(f"{field} must be an object.")
+    return value
+
+
+def _array(value, field, minimum, maximum):
+    if not isinstance(value, list) or not minimum <= len(value) <= maximum:
+        raise PayloadError(f"{field} must be an array with {minimum} to {maximum} entries.")
+    return value
+
+
+def _name(value, field, maximum=MAX_NAME_LENGTH):
+    if not isinstance(value, str) or not value.strip() or len(value) > maximum:
+        raise PayloadError(f"{field} must be a non-empty string of at most {maximum} characters.")
+    return value
+
+
+def _integer(value, field, minimum, maximum):
+    if type(value) is not int or not minimum <= value <= maximum:
+        raise PayloadError(f"{field} must be an integer from {minimum} to {maximum}.")
+    return value
+
+
+def _flag(value, field):
+    if isinstance(value, bool):
+        return value
+    return bool(_integer(value, field, 0, 1))
+
+
+def _measurement(value, field, *, positive=False):
+    minimum = Decimal("0.001") if positive else Decimal("0")
+    if type(value) not in (int, float):
+        raise PayloadError(f"{field} must be a number.")
+    number = Decimal(str(value))
+    if (
+        not number.is_finite()
+        or not minimum <= number <= MAX_MEASUREMENT
+        or number.as_tuple().exponent < -MEASUREMENT_PRECISION
+    ):
+        raise PayloadError(
+            f"{field} must be between {minimum} and {MAX_MEASUREMENT}, "
+            f"with at most {MEASUREMENT_PRECISION} decimal places."
         )
-    packer.addBin(box)
-    # get item data  TODO
-    item_data = data["item"]
-    color_dict = {
-        1:'red',
-        2:'yellow',
-        3:'blue',
-        4:'green',
-        5:'purple',
-        6:'brown',
-        7:'orange'
-    }
-    for i in item_data :
-        for j in range(i['count']) :
-            packer.addItem(Item(
-            partno = i['name']+'-{}'.format(str(j+1)),
-            name = i['name'],
-            typeof = 'cylinder' if i['type'] == 2 else 'cube',
-            WHD = i['WHD'], 
-            weight = i['weight'],
-            level = 1 if i['level'] == 1 else 2,
-            loadbear = i['loadbear'],
-            updown = bool(i['updown']),
-            color = randColor(i['color']))
+    return number
+
+
+def _dimensions(value, field):
+    return [
+        _measurement(length, f"{field}[{index}]", positive=True)
+        for index, length in enumerate(_array(value, field, 3, 3))
+    ]
+
+
+def _add_boxes(packer, payload):
+    names = set()
+    for index, entry in enumerate(_array(payload.get("box"), "box", 1, MAX_BOXES)):
+        field = f"box[{index}]"
+        spec = _object(entry, field)
+        name = _name(spec.get("name"), f"{field}.name")
+        if name in names:
+            raise PayloadError("Box names must be unique.")
+        names.add(name)
+        dimensions = _dimensions(spec.get("WHD"), f"{field}.WHD")
+        corner = _measurement(spec.get("coner", 0), f"{field}.coner")
+        if corner * 2 > min(dimensions):
+            raise PayloadError(f"{field}.coner is too large for the box.")
+        openings = _array(spec.get("openTop", [1]), f"{field}.openTop", 1, 2)
+        openings = [
+            _integer(value, f"{field}.openTop[{opening}]", 1, 2)
+            for opening, value in enumerate(openings)
+        ]
+        box = Bin(
+            WHD=dimensions,
+            max_weight=_measurement(spec.get("weight"), f"{field}.weight", positive=True),
+            bin_id=name,
+            bin_name=name,
+            corner=corner,
+            put_type=openings[0],
+            packer=packer,
         )
-    binding_data = data['binding']
+        packer.addBin(box)
+
+
+def _add_items(packer, payload):
+    by_name = {}
+    expanded_count = 0
+    for index, entry in enumerate(_array(payload.get("item"), "item", 0, MAX_ITEMS)):
+        field = f"item[{index}]"
+        spec = _object(entry, field)
+        name = _name(spec.get("name"), f"{field}.name")
+        if name in by_name:
+            raise PayloadError("Item names must be unique.")
+        count = _integer(spec.get("count", 1), f"{field}.count", 0, MAX_ITEMS)
+        expanded_count += count
+        if expanded_count > MAX_ITEMS:
+            raise PayloadError(f"A request may contain at most {MAX_ITEMS} expanded items.")
+
+        dimensions = _dimensions(spec.get("WHD"), f"{field}.WHD")
+        shape = _integer(spec.get("type", 1), f"{field}.type", 1, 2)
+        priority = _flag(spec.get("level", 0), f"{field}.level")
+        rotate = _flag(spec.get("updown", 0), f"{field}.updown")
+        weight = _measurement(spec.get("weight"), f"{field}.weight")
+        load_bearing = weight
+        if "loadbear" in spec:
+            load_bearing = _measurement(spec["loadbear"], f"{field}.loadbear")
+        color_seed = _integer(spec.get("color", 1), f"{field}.color", 1, 7)
+        random = Random(color_seed)
+        color = "#" + "".join(random.choice("0123456789ABCDEF") for _ in range(6))
+
+        item_ids = []
+        for sequence in range(1, count + 1):
+            item = Item(
+                WHD=dimensions,
+                weight=weight,
+                priority_level=1 if priority else 2,
+                updown=rotate,
+                color=color,
+                loadbear=load_bearing,
+                item_id=f"{name}-{sequence}",
+                item_name=name,
+                typeof="cylinder" if shape == 2 else "cube",
+                packer=packer,
+            )
+            packer.addItem(item)
+            item_ids.append(item.item_id)
+        by_name[name] = item_ids
+    return by_name
+
+
+def _expand_binding(payload, by_name):
     binding = []
-    if len(binding_data) != 0:
-        for i in binding_data :
-            binding.append(tuple(i))
+    used_names = set()
+    groups = _array(payload.get("binding", []), "binding", 0, MAX_BINDING_GROUPS)
+    for index, entry in enumerate(groups):
+        field = f"binding[{index}]"
+        group = []
+        for name in _array(entry, field, 2, MAX_ITEMS):
+            name = _name(name, f"{field} item name")
+            if name in used_names:
+                raise PayloadError("An item name may appear in at most one binding group.")
+            if not by_name.get(name):
+                raise PayloadError(f"{field} must only reference selected item names.")
+            group.extend(by_name[name])
+            used_names.add(name)
+        binding.append(group)
+    return binding
 
-    return packer,box,binding
+
+def _json_number(number):
+    return int(number) if number == int(number) else float(number)
 
 
-def randColor(s):
-    ''' '''
-    random.seed(s)
-    color = "#"+''.join([random.choice('0123456789ABCDEF') for j in range(6)])
+def _box_json(box):
+    dimensions = (box.width, box.height, box.depth)
+    return {
+        "partNumber": box.bin_id,
+        "position": [_json_number(length / 2) for length in dimensions],
+        "WHD": [_json_number(length) for length in dimensions],
+        "weight": _json_number(box.max_weight),
+        "gravity": box.gravity,
+    }
 
-    return color
 
+def _item_json(item):
+    dimensions = item.getDimension()
+    return {
+        "partNumber": item.item_id,
+        "name": item.item_name,
+        "type": item.typeof,
+        "color": item.color,
+        "position": [
+            _json_number(coordinate + length / 2)
+            for coordinate, length in zip(item.position, dimensions, strict=True)
+        ],
+        "rotationType": item.rotation_type,
+        "WHD": [_json_number(length) for length in dimensions],
+        "weight": _json_number(item.weight),
+    }
+
+
+@app.get("/")
+def index():
+    return {"service": "3D bin packing", "routes": ["POST /getAllData", "POST /calPacking"]}
+
+
+@app.route("/getAllData", methods=["POST", "GET"])
+def get_example_data():
+    if request.method != "POST":
+        return {"Success": False, "Reason": "can't use GET"}
+    with EXAMPLE_DATA.open(encoding="utf-8") as file:
+        data = json.load(file)
+    return {"Success": True, "box": data["box"], "item": data["item"]}
+
+
+@app.post("/calPacking")
+def calculate_packing():
+    try:
+        payload = _object(request.get_json(), "Request body")
+    except RecursionError as error:
+        raise BadRequest() from error
+
+    packer = Packer()
+    _add_boxes(packer, payload)
+    ids_by_name = _add_items(packer, payload)
+    binding = _expand_binding(payload, ids_by_name)
+    packer.pack(
+        bigger_first=True,
+        distribute_items=True,
+        fix_point=True,
+        check_stable=True,
+        binding=binding,
+        number_of_decimals=MEASUREMENT_PRECISION,
+    )
+
+    fitted = []
+    multi_bin = len(packer.bins) > 1
+    for box in packer.bins:
+        for item in box.items:
+            result = _item_json(item)
+            if multi_bin:
+                result["binPartNumber"] = box.bin_id
+            fitted.append(result)
+
+    return {
+        "Success": True,
+        "data": {
+            "box": [_box_json(box) for box in packer.bins],
+            "fitItem": fitted,
+            "unfitItem": [_item_json(item) for item in packer.unfit_items],
+        },
+    }
 
 
 if __name__ == "__main__":
-    '''
-    1. get all item
-    2. return choose item
-    3. return result
-    '''
-
-    # start the web server
-    print("* Starting web service...")
-    app.run(host = '0.0.0.0',port = 5050,debug=True)
+    app.run(host="127.0.0.1", port=5050, debug=False)

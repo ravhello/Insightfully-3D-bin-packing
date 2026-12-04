@@ -1,6 +1,8 @@
 from .constants import RotationType, Axis
 from .auxiliary_methods import intersect, set2Decimal
+from contextvars import ContextVar
 from decimal import Decimal, getcontext
+from weakref import ref
 import numpy as np
 import copy
 import plotly.graph_objects as go
@@ -28,15 +30,15 @@ class Item:
         if typeof not in ['cube', 'cylinder']:
             raise ValueError(f"Invalid item type: {typeof}. Must be 'cube' or 'cylinder'.")
         self.item_id = self.generate_unique_id(item_id)
-        self.item_name = item_name if item_name else item_id
+        self.item_name = item_name if item_name else self.item_id
         self.typeof = typeof
         self.width = Decimal(str(WHD[0]))
         self.height = Decimal(str(WHD[1]))
         self.depth = Decimal(str(WHD[2]))
         self.number_of_decimals = DEFAULT_NUMBER_OF_DECIMALS
-        self.weight = Decimal(str(weight)) if weight else self.getVolume() * avg_density_coefficient
+        self.weight = Decimal(str(weight)) if weight is not None else self.getVolume() * avg_density_coefficient
         self.priority_level = priority_level
-        self.loadbear = Decimal(str(loadbear)) if loadbear else self.weight  # Load bearing capacity
+        self.loadbear = Decimal(str(loadbear)) if loadbear is not None else self.weight
         self.updown = updown if typeof == 'cube' else False
         self.color = color
         self.rotation_type = 0
@@ -98,6 +100,11 @@ class Item:
         }
         return rotation_dict.get(self.rotation_type, [])
 
+    def _snapshot(self):
+        item = copy.copy(self)
+        item.position = self.position.copy()
+        return item
+
 class Bin:
     def __init__(self, WHD, max_weight=10000000000000, bin_id=None, bin_name=None, corner=0, put_type=1, packer=None):
         self.packer = packer if packer is not None else Packer.get_default_packer()
@@ -117,7 +124,7 @@ class Bin:
         self.put_type = put_type
         # used to put gravity distribution
         self.gravity = []
-        self.bin_name = bin_name if bin_name else bin_id
+        self.bin_name = bin_name if bin_name else self.bin_id
 
     def generate_unique_id(self, base_id):
         ''' Generate a unique id if the base id already exists '''
@@ -165,133 +172,89 @@ class Bin:
 
     def putItem(self, item, pivot, axis=None):
         ''' Put item in bin '''
-        fit = False
-        valid_item_position = item.position.copy()
-        item.position = pivot.copy()
-        rotate = RotationType.ALL if item.updown else RotationType.Notupdown
-        for i in range(0, len(rotate)):
-            item.rotation_type = i
-            dimension = item.getDimension()
-            # Check if item exceeds bin boundaries after rotation
+        if self.getTotalWeight() + item.weight > self.max_weight:
+            return False
+
+        original_position = item.position
+        original_rotation = item.rotation_type
+        rotations = RotationType.ALL if item.updown else RotationType.Notupdown
+        for rotation in rotations:
+            item.rotation_type = rotation
+            item.position = pivot.copy()
+            w, h, d = item.getDimension()
             if (
-                self.width < pivot[0] + dimension[0] or
-                self.height < pivot[1] + dimension[1] or
-                self.depth < pivot[2] + dimension[2]
+                self.width < pivot[0] + w
+                or self.height < pivot[1] + h
+                or self.depth < pivot[2] + d
+                or any(intersect(placed, item) for placed in self.items)
             ):
                 continue
 
-            fit = True
+            if self.fix_point:
+                x, y, z = pivot
+                for _ in range(3):
+                    y = self.checkHeight([x, x + w, y, y + h, z, z + d])
+                    x = self.checkWidth([x, x + w, y, y + h, z, z + d])
+                    z = self.checkDepth([x, x + w, y, y + h, z, z + d])
 
-            # Check for intersection with items already in the bin
-            for current_item_in_bin in self.items:
-                if intersect(current_item_in_bin, item):
-                    fit = False
-                    break
+                item.position = [set2Decimal(coord, self.number_of_decimals) for coord in (x, y, z)]
+                x, y, z = item.position
+                if (
+                    self.width < x + w
+                    or self.height < y + h
+                    or self.depth < z + d
+                    or any(intersect(placed, item) for placed in self.items)
+                ):
+                    continue
+                supports = [placed for placed in self.items if self.is_directly_supported_by(item, placed)]
+                if self.check_stable and not self._has_stable_support(item, supports):
+                    continue
+                if not self._supports_can_bear(item, supports):
+                    continue
+                new_fit_item = np.array([[x, x + w, y, y + h, z, z + d]], dtype=object)
+                self.fit_items = np.append(self.fit_items, new_fit_item, axis=0)
 
-            if fit:
-                # Check if total weight exceeds bin's maximum weight
-                if self.getTotalWeight() + item.weight > self.max_weight:
-                    fit = False
-                    return fit
+            self.items.append(item._snapshot())
+            return True
 
-                # Fix positioning issues
-                if self.fix_point:
-                    [w, h, d] = dimension
-                    [x, y, z] = pivot.copy()
+        item.position = original_position
+        item.rotation_type = original_rotation
+        return False
 
-                    for _ in range(3):
-                        # fix height
-                        y = self.checkHeight([x, x + w, y, y + h, z, z + d])
-                        # fix width
-                        x = self.checkWidth([x, x + w, y, y + h, z, z + d])
-                        # fix depth
-                        z = self.checkDepth([x, x + w, y, y + h, z, z + d])
+    def _has_stable_support(self, item, supports):
+        x, y, z = item.position
+        if y == 0:
+            return True
 
-                    # Check stability of the item
-                    # Rule:
-                    # 1. Define a support ratio, if the ratio below the support surface does not exceed this ratio, compare the second rule.
-                    # 2. If there is no support under any vertices of the bottom of the item, then fit = False.
-                    if self.check_stable:
-                        # Calculate the surface area of item's bottom
-                        item_area_lower = dimension[0] * dimension[1]
-                        # Calculate the surface area of the underlying support
-                        support_area_upper = Decimal('0')
-                        for i in self.fit_items:
-                            # Verify that the lower support surface area is greater than the upper support surface area * support_surface_ratio.
-                            if z == i[5]:
-                                x_overlap = max(Decimal('0'), min(x + w, i[1]) - max(x, i[0]))
-                                y_overlap = max(Decimal('0'), min(y + h, i[3]) - max(y, i[2]))
-                                area = x_overlap * y_overlap
-                                support_area_upper += area
+        w, _, d = item.getDimension()
+        support_area = Decimal('0')
+        footprints = []
+        for support in supports:
+            sx, _, sz = support.position
+            sw, _, sd = support.getDimension()
+            support_area += (min(x + w, sx + sw) - max(x, sx)) * (min(z + d, sz + sd) - max(z, sz))
+            footprints.append((sx, sx + sw, sz, sz + sd))
+        if support_area >= self.support_surface_ratio * w * d:
+            return True
 
-                        # If not, get four vertices of the bottom of the item
-                        if support_area_upper / item_area_lower < self.support_surface_ratio:
-                            four_vertices = [
-                                (x, y),
-                                (x + w, y),
-                                (x, y + h),
-                                (x + w, y + h)
-                            ]
-                            # If any vertices are not supported, fit = False
-                            c = [False, False, False, False]
-                            for i in self.fit_items:
-                                if z == i[5]:
-                                    for idx, vertex in enumerate(four_vertices):
-                                        if (i[0] <= vertex[0] <= i[1]) and (i[2] <= vertex[1] <= i[3]):
-                                            c[idx] = True
-                            if False in c:
-                                item.position = valid_item_position
-                                fit = False
-                                return fit
+        vertices = ((x, z), (x + w, z), (x, z + d), (x + w, z + d))
+        return all(
+            any(left <= vx <= right and near <= vz <= far for left, right, near, far in footprints)
+            for vx, vz in vertices
+        )
 
-                    # Load-bearing capacity check
-                    bottom_y = y  # Bottom y-coordinate of the item being placed
-                    can_support = True
-                    tolerance = Decimal('1e-6')  # Tolerance for decimal comparison
-
-                    for supporting_item in self.items:
-                        supporting_item_top_y = supporting_item.position[1] + supporting_item.getDimension()[1]
-
-                        if abs(supporting_item_top_y - bottom_y) < tolerance:
-                            # Check overlap in x and z axes
-                            item_x_range = (x, x + w)
-                            item_z_range = (z, z + d)
-
-                            supporting_x = supporting_item.position[0]
-                            supporting_z = supporting_item.position[2]
-                            supporting_w, _, supporting_d = supporting_item.getDimension()
-                            supporting_x_range = (supporting_x, supporting_x + supporting_w)
-                            supporting_z_range = (supporting_z, supporting_z + supporting_d)
-
-                            x_overlap = max(Decimal('0'), min(item_x_range[1], supporting_x_range[1]) - max(item_x_range[0], supporting_x_range[0]))
-                            z_overlap = max(Decimal('0'), min(item_z_range[1], supporting_z_range[1]) - max(item_z_range[0], supporting_z_range[0]))
-
-                            if x_overlap > 0 and z_overlap > 0:
-                                # Check cumulative load-bearing capacity
-                                cumulative_weight = self.get_cumulative_weight_above(supporting_item, item)
-                                if supporting_item.loadbear == 0 or supporting_item.loadbear < cumulative_weight:
-                                    can_support = False
-                                    break
-
-                    if not can_support:
-                        fit = False
-                        item.position = valid_item_position
-                        if external_logger:
-                            external_logger.info(f"Item {item.item_id} cannot be placed on top of items that cannot bear its cumulative load")
-                        continue  # Try next rotation or pivot
-
-                    # Record the item's position in the bin
-                    new_fit_item = np.array([[x, x + w, y, y + h, z, z + d]], dtype=object)
-                    self.fit_items = np.append(self.fit_items, new_fit_item, axis=0)
-                    item.position = [set2Decimal(coord, self.number_of_decimals) for coord in [x, y, z]]
-
-                if fit:
-                    self.items.append(copy.deepcopy(item))
-
-            else:
-                item.position = valid_item_position
-
-            return fit
+    def _supports_can_bear(self, item, supports):
+        pending = list(supports)
+        visited = set(supports)
+        while pending:
+            support = pending.pop()
+            if support.loadbear == 0 or self.get_cumulative_weight_above(support, item) > support.loadbear:
+                return False
+            for lower in self.items:
+                if lower not in visited and self.is_directly_supported_by(support, lower):
+                    visited.add(lower)
+                    pending.append(lower)
+        return True
 
     def is_directly_supported_by(self, item_above, item_below):
         ''' Check if item_above is directly supported by item_below '''
@@ -318,16 +281,14 @@ class Bin:
         ''' Calculate the cumulative weight of all items above supporting_item, including current_item '''
         cumulative_weight = Decimal('0')
         items_to_check = [supporting_item]
-        visited = set()
+        visited = {supporting_item}
         while items_to_check:
             item = items_to_check.pop()
-            if item in visited:
-                continue
-            visited.add(item)
             for item_above in self.items + [current_item]:
-                if item_above == supporting_item or item_above in visited:
+                if item_above in visited:
                     continue
                 if self.is_directly_supported_by(item_above, item):
+                    visited.add(item_above)
                     cumulative_weight += item_above.weight
                     items_to_check.append(item_above)
         return cumulative_weight
@@ -412,7 +373,8 @@ class Bin:
                     priority_level=0,
                     loadbear=0,
                     updown=True,
-                    color='#000000')
+                    color='#000000',
+                    packer=self.packer)
 
                 corner_list.append(a)
             return corner_list
@@ -448,7 +410,7 @@ class Bin:
         self.fit_items = np.array([[Decimal('0'), self.width, Decimal('0'), self.height, Decimal('0'), Decimal('0')]], dtype=object)
 
 class Packer:
-    _default_packer = None
+    _default_packer = ContextVar("default_packer", default=None)
 
     def __init__(self, packer_id=None, packer_name=None):
         self.existing_items_ids = set()
@@ -461,17 +423,17 @@ class Packer:
         self.binding = []
         self.packer_id = self._generate_unique_id(packer_id)
         self.packer_name = packer_name if packer_name else packer_id
-        if Packer._default_packer is None:
-            Packer._default_packer = self
+        Packer._default_packer.set(ref(self))
         if external_logger:
             external_logger.info(f'Added packer: {self.packer_id}')
 
     @staticmethod
     def get_default_packer():
-        if Packer._default_packer is not None:
-            return Packer._default_packer
-        else:
+        reference = Packer._default_packer.get()
+        packer = reference() if reference is not None else None
+        if packer is None:
             raise ValueError("No default packer available. Create an instance of Packer before creating Item or Bin.")
+        return packer
 
     def _generate_unique_id(self, base_id):
         ''' Generate a unique id if the base id already exists '''
@@ -524,7 +486,7 @@ class Packer:
             response = bin.putItem(item, item.position)
 
             if not response:
-                bin.unfitted_items.append(item)
+                bin.unfitted_items.append(item._snapshot())
                 if external_logger:
                     external_logger.info(f'Item: {item.item_id} does not fit in bin: {bin.bin_id}')
                 return False
@@ -549,7 +511,7 @@ class Packer:
             if fitted:
                 break
         if not fitted:
-            bin.unfitted_items.append(item)
+            bin.unfitted_items.append(item._snapshot())
             if external_logger:
                 external_logger.info(f"Item {item.item_id} does not fit in bin {bin.bin_id}")
         return fitted
@@ -606,6 +568,7 @@ class Packer:
         for group_items in bound_items:
             self.items.extend(group_items)
         self.items.extend(unbound_items)
+        return bound_items
 
     def mergeBindingGroups(self):
         ''' Merge binding groups that have common items '''
@@ -624,11 +587,9 @@ class Packer:
                 parent[root2] = root1
 
         # Initialize parent pointers
-        all_items_in_bindings = set()
         for group in self.binding:
             for item_id in group:
                 parent[item_id] = item_id
-                all_items_in_bindings.add(item_id)
 
         # Union items in the same group
         for group in self.binding:
@@ -637,15 +598,11 @@ class Packer:
 
         # Collect merged groups
         groups = dict()
-        for item_id in all_items_in_bindings:
+        for item_id in parent:
             root = find(item_id)
-            if root in groups:
-                groups[root].add(item_id)
-            else:
-                groups[root] = {item_id}
+            groups.setdefault(root, []).append(item_id)
 
-        merged_bindings = [list(group) for group in groups.values()]
-        return merged_bindings
+        return list(groups.values())
 
     def putOrder(self):
         ''' Arrange the order of items '''
@@ -706,137 +663,80 @@ class Packer:
         result = [float((area['weight'] / total_weight) * 100) for area in areas]
         return result
 
-    def pack(self, bigger_first=False, distribute_items=True, fix_point=True, check_stable=True, support_surface_ratio=0.75, binding=[], number_of_decimals=DEFAULT_NUMBER_OF_DECIMALS):
-        '''Pack items into bins with binding considerations.'''
-        # Set the number of decimals for measurements
+    def _pack_group(self, bin, items, fix_point, check_stable, support_surface_ratio):
+        '''Place a group atomically, recording each rejection once if it fails.'''
+        item_count = len(bin.items)
+        fitted = bin.fit_items
+        rejected_count = len(bin.unfitted_items)
+        for item in items:
+            candidate = item._snapshot()
+            if not self.pack2Bin(bin, candidate, fix_point, check_stable, support_surface_ratio):
+                del bin.items[item_count:]
+                bin.fit_items = fitted
+                del bin.unfitted_items[rejected_count:]
+                bin.unfitted_items.extend(item._snapshot() for item in items)
+                return False
+        return True
+
+    def pack(self, bigger_first=False, distribute_items=True, fix_point=True, check_stable=True, support_surface_ratio=0.75, binding=None, number_of_decimals=DEFAULT_NUMBER_OF_DECIMALS):
+        '''Distribute items across bins, or compare independent layouts.'''
         for bin in self.bins:
             bin.formatNumbers(number_of_decimals)
-
+            bin.unfitted_items.clear()
         for item in self.items:
             item.formatNumbers(number_of_decimals)
 
-        # Add the binding attribute
-        self.binding = binding
-
-        # Process binding groups
-        if binding != []:
-            self.sortBinding()
-
-        # Sort bins by volume
+        self.binding = binding if binding is not None else []
+        groups = self.sortBinding() if self.binding else []
         self.bins.sort(key=lambda bin: bin.getVolume(), reverse=bigger_first)
-
-        # Sort items by priority_level, loadbear, and volume
         self.items.sort(key=lambda item: (
-            item.priority_level,  # Ascending priority_level
-            -item.loadbear,  # Descending loadbear
-            -item.getVolume() if bigger_first else item.getVolume()  # Volume
+            item.priority_level,
+            -item.loadbear,
+            -item.getVolume() if bigger_first else item.getVolume(),
         ))
 
-        # Prepare a set to track already packed items
-        packed_items = set()
-        unfit_binding_groups = []
+        packed_by_bin = {
+            bin: {item.item_id for item in bin.items} for bin in self.bins
+        }
+        packed_items = set().union(*packed_by_bin.values())
+        bound_ids = {item.item_id for group in groups for item in group}
 
-        # Initialize the list of unfit items
-        self.unfit_items = []
+        for group in groups:
+            group_ids = {item.item_id for item in group}
+            assigned_bin_ids = {item.assigned_bin.bin_id for item in group if item.assigned_bin}
+            for bin, fitted_ids in packed_by_bin.items():
+                if assigned_bin_ids and bin.bin_id not in assigned_bin_ids:
+                    continue
+                if distribute_items and (group_ids & packed_items) - fitted_ids:
+                    continue
+                candidates = [item for item in group if item.item_id not in fitted_ids]
+                if self._pack_group(bin, candidates, fix_point, check_stable, support_surface_ratio):
+                    fitted_ids.update(group_ids)
+                    packed_items.update(group_ids)
+                    if distribute_items:
+                        break
 
-        # Create a dictionary of items for easy lookup
-        items_dict = {item.item_id: item for item in self.items}
-
-        # Process binding groups
-        if self.binding != []:
-            for group in self.binding:
-                group_items = [items_dict[item_id] for item_id in group if item_id in items_dict]
-                group_packed = False
-
-                # Try to pack the group into each bin
-                for bin in self.bins:
-                    # Check if items have assigned bins and if they match the current bin
-                    assigned_bins = set(item.assigned_bin.bin_id for item in group_items if item.assigned_bin)
-                    if assigned_bins and bin.bin_id not in assigned_bins:
-                        continue  # Skip bin if it doesn't match assigned bin
-
-                    # Set the assigned bin for all items in the group
-                    for item in group_items:
-                        item.assigned_bin = bin
-
-                    # Save the current state of the bin for rollback
-                    bin_items_backup = bin.items.copy()
-                    bin_fit_items_backup = bin.fit_items.copy()
-                    bin_unfitted_items_backup = bin.unfitted_items.copy()
-
-                    # Try to pack the group
-                    group_fitted = True
-                    for item in group_items:
-                        if not self.pack2Bin(bin, item, fix_point, check_stable, support_surface_ratio):
-                            group_fitted = False
-                            break
-
-                    if group_fitted:
-                        packed_items.update(item.item_id for item in group_items)
-                        group_packed = True
-                        break  # Group packed successfully, move to next group
-                    else:
-                        # Restore bin state and try next bin
-                        bin.items = bin_items_backup
-                        bin.fit_items = bin_fit_items_backup
-                        bin.unfitted_items = bin_unfitted_items_backup
-
-                if not group_packed:
-                    # Group couldn't be packed into any bin
-                    unfit_binding_groups.extend(group_items)
-                    if external_logger:
-                        external_logger.info(f"Group {group} could not be packed into any bin")
-
-        # After processing binding groups, pack unbound items
-        for bin in self.bins:
-            # Set bin properties
-            bin.fix_point = fix_point
-            bin.check_stable = check_stable
-            bin.support_surface_ratio = Decimal(str(support_surface_ratio))
-
-            # Get items not yet packed and not in unfit binding groups
-            items_to_pack = [item for item in self.items if item.item_id not in packed_items and item not in unfit_binding_groups]
-
-            # Sort remaining items
-            items_to_pack.sort(key=lambda item: (
-                item.priority_level,  # Ascending priority_level
-                -item.loadbear,  # Descending loadbear
-                -item.getVolume() if bigger_first else item.getVolume()  # Volume
-            ))
-
-            # Try to pack unbound items
-            for item in items_to_pack:
-                if item.assigned_bin and item.assigned_bin.bin_id != bin.bin_id:
-                    if external_logger:
-                        external_logger.info(f'Item {item.item_id} (assigned to bin {item.assigned_bin.bin_id}) does not match bin {bin.bin_id}')
-                    continue  # Skip items assigned to another bin
-                if self.pack2Bin(bin, item, fix_point, check_stable, support_surface_ratio):
+        unbound_items = [item for item in self.items if item.item_id not in bound_ids]
+        for bin, fitted_ids in packed_by_bin.items():
+            unavailable = packed_items if distribute_items else fitted_ids
+            for item in unbound_items:
+                if item.item_id in unavailable:
+                    continue
+                # In comparison mode, every alternative starts with the same pose.
+                candidate = item if distribute_items else item._snapshot()
+                if self.pack2Bin(bin, candidate, fix_point, check_stable, support_surface_ratio):
+                    fitted_ids.add(item.item_id)
                     packed_items.add(item.item_id)
-                else:
-                    bin.unfitted_items.append(item)
-                    if external_logger:
-                        external_logger.info(f"Item {item.item_id} does not fit in bin {bin.bin_id}")
-
-            # Calculate the cargo gravity center
             bin.gravity = self.gravityCenter(bin)
 
-        # Add unfit binding groups to unfit items
-        self.unfit_items.extend(unfit_binding_groups)
-
-        # Add any remaining unfit items
-        remaining_unpacked_items = [item for item in self.items if item.item_id not in packed_items and item not in unfit_binding_groups]
-        self.unfit_items.extend(remaining_unpacked_items)
-
-        # Remove packed items from self.items if distribute_items is True
+        self.unfit_items = [item for item in self.items if item.item_id not in packed_items]
         if distribute_items:
-            self.items = [item for item in self.items if item.item_id not in packed_items]
-
-        # Arrange the order of items
+            self.items = self.unfit_items.copy()
         self.putOrder()
 
     @staticmethod
     def packAllPackers(packers, bigger_first=False, distribute_items=True, fix_point=True, check_stable=True,
-                       support_surface_ratio=0.75, binding=[], number_of_decimals=DEFAULT_NUMBER_OF_DECIMALS):
+                       support_surface_ratio=0.75, binding=None, number_of_decimals=DEFAULT_NUMBER_OF_DECIMALS):
         '''Pack all items in all packers provided.'''
         for packer in packers:
             packer.pack(bigger_first=bigger_first,

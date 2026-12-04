@@ -1,5 +1,6 @@
-# python 3.6.5
-numpy == 1.19.5
-matplotlib == 3.3.4
-Flask==2.2.5
-Flask-Cors==3.0.10
+Flask>=3.0.3,<4
+numpy>=1.26.4,<3
+plotly>=5.24.1,<7
+
+# The original painter is still available through py3dbp.main_original.
+matplotlib>=3.8,<4
