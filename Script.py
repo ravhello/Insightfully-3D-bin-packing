@@ -417,13 +417,13 @@ for truck in trucks:
 # Distribute the pallet stacks into bays
 distribute_pallets_to_bays(pallets_to_distribute=initial_pallet_stacks)
 
-parametro_stabilità = 0.9
+stability_ratio = 0.9
 
 for bay in bays:
     trucks_in_this_bay = [truck for truck in trucks if truck.bay == bay]
     print(f"Trucks for bay {bay.number}: {[truck.license_plate for truck in trucks_in_this_bay]}")
     # Load the packages onto trucks
-    bay.load_onto_trucks(initial_pallets=initial_pallet_stacks, trucks_in_this_bay=trucks_in_this_bay, stability_param=parametro_stabilità)
+    bay.load_onto_trucks(initial_pallets=initial_pallet_stacks, trucks_in_this_bay=trucks_in_this_bay, stability_param=stability_ratio)
 
     # Print the loaded pallet stacks
     print(f"**Pallet stacks loaded from bay {bay.number}**")
@@ -544,7 +544,7 @@ for pallet_stack in initial_pallet_stacks_v2:
 
 distribute_pallets_to_bays(pallets_to_distribute=initial_pallet_stacks_v2)
 trucks_in_this_bay_v2 = [truck for truck in trucks if truck.bay == trucks[0].bay]
-trucks[0].bay.load_onto_trucks(initial_pallets=initial_pallet_stacks_v2, trucks_in_this_bay=trucks_in_this_bay_v2, stability_param=parametro_stabilità)
+trucks[0].bay.load_onto_trucks(initial_pallets=initial_pallet_stacks_v2, trucks_in_this_bay=trucks_in_this_bay_v2, stability_param=stability_ratio)
 
 # Print the loaded pallet stacks on the truck
 print("***************************************************")

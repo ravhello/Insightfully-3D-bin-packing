@@ -1153,7 +1153,7 @@ class Painter:
                 showlegend=False
             ))
 
-    # Modifica della funzione di parametrizzazione del cilindro
+    # Parameterize the cylinder surface.
     @staticmethod
     def cylinder(r, h, a=0, nt=100, nv=50, include_top=True):
         """

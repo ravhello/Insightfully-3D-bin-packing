@@ -6,7 +6,7 @@ A Python solver that turns a list of boxes into a loading plan for one or more c
 
 **[Open the live 3D demo](https://ravhello.github.io/Insightfully-3D-bin-packing/assets/demo-3d.html)** · [Project overview](https://ravhello.github.io/Insightfully-3D-bin-packing/) · [Benchmark](#benchmark)
 
-![Insightfully load planning animation showing a rejected stack and a final six-carton plan](docs/assets/insightfully-carico-3d.gif)
+![Insightfully load planning animation showing a rejected stack and a final six-carton plan](docs/assets/insightfully-load-demo.gif)
 
 *Insightfully showcase · A six-carton example illustrates a stacking limit, an alternative placement, and the final load.*
 
