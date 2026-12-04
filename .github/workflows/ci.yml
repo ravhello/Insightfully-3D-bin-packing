@@ -36,3 +36,5 @@ jobs:
         run: python -m demo --check
       - name: Generate the interactive viewer
         run: python -m demo.interactive --output build/demo-3d.html
+      - name: Run the synthetic benchmark
+        run: python -m benchmark --repeats 3

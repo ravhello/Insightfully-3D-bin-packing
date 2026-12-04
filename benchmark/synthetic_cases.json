@@ -1,0 +1,37 @@
+[
+  {
+    "id": "geometry",
+    "label": "Tight geometry",
+    "box": [
+      {"name": "Geometry bin", "WHD": [100, 40, 40], "weight": 20}
+    ],
+    "item": [
+      {"name": "Wide carton", "WHD": [60, 40, 40], "weight": 4, "loadbear": 10},
+      {"name": "Medium carton", "WHD": [50, 40, 40], "weight": 4, "loadbear": 10},
+      {"name": "Narrow carton", "WHD": [40, 40, 40], "weight": 4, "loadbear": 10}
+    ]
+  },
+  {
+    "id": "weight",
+    "label": "Weight limit",
+    "box": [
+      {"name": "Weight-limited bin", "WHD": [120, 60, 60], "weight": 10}
+    ],
+    "item": [
+      {"name": "Heavy carton", "WHD": [60, 60, 60], "weight": 10, "loadbear": 10},
+      {"name": "Light carton A", "WHD": [30, 30, 30], "weight": 5, "loadbear": 10},
+      {"name": "Light carton B", "WHD": [30, 30, 30], "weight": 5, "loadbear": 10}
+    ]
+  },
+  {
+    "id": "stacking",
+    "label": "Stacking load",
+    "box": [
+      {"name": "Stacking bin", "WHD": [40, 80, 40], "weight": 20}
+    ],
+    "item": [
+      {"name": "Low-bearing carton A", "WHD": [40, 40, 40], "weight": 5, "loadbear": 4},
+      {"name": "Low-bearing carton B", "WHD": [40, 40, 40], "weight": 5, "loadbear": 4}
+    ]
+  }
+]

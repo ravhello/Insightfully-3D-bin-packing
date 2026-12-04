@@ -4,6 +4,8 @@
 
 A Python solver that turns a list of boxes into a loading plan for one or more containers. It returns each item's position and orientation, the container it fits in, and items left outside the plan.
 
+**[Open the live 3D demo](https://ravhello.github.io/Insightfully-3D-bin-packing/assets/demo-3d.html)** · [Project overview](https://ravhello.github.io/Insightfully-3D-bin-packing/) · [Benchmark](#benchmark)
+
 ![Insightfully load planning animation showing a rejected stack and a final six-carton plan](docs/assets/insightfully-carico-3d.gif)
 
 *Insightfully showcase · A six-carton example illustrates a stacking limit, an alternative placement, and the final load.*
@@ -12,7 +14,7 @@ A Python solver that turns a list of boxes into a loading plan for one or more c
 
 **Reproducible result** · The synthetic fixture places 10 of 11 items across two containers, using 34.3% of their volume and 153 of 155 kg of payload capacity. The oversized box is reported separately. [Watch the fixture animation](docs/assets/demo.gif).
 
-Download the [interactive 3D viewer](docs/assets/demo-3d.html) using GitHub’s download button and open it in a browser. Drag to rotate a container, zoom, and use the legend to isolate individual cartons. The downloaded viewer loads Plotly from its CDN. The [placement report](docs/assets/demo.html) is available offline and includes the full manifest.
+Drag to rotate a container, zoom, and use the legend to isolate individual cartons in the live viewer. The [placement report](docs/assets/demo.html) can be downloaded and opened offline and includes the full manifest.
 
 Use Python 3.11 or 3.12. The demo runs locally with the same packing engine as the API.
 
@@ -39,9 +41,26 @@ This walkthrough came from slide 4 of the Insightfully pitch deck. It shows the 
 
 - **Placement and constraints**. The engine considers candidate positions and allowed rotations, checks collision and container weight, and applies the configured stacking and support rules.
 - **Packing alternatives**. The Python interface can distribute a load across multiple containers or evaluate each container separately. Binding groups can keep selected items together in a container.
-- **Inspectable output**. The plan includes positions, rotated dimensions, fitted and rejected items, and container-level statistics. The reports and 3D viewer come from the same solver output. The animated walkthrough reconstructs the final placements from the floor up.
+- **Inspectable output**. The plan includes positions, rotated dimensions, fitted and rejected items, and weight distribution across the four floor quadrants. The reports and 3D viewer come from the same solver output. The animated walkthrough reconstructs the final placements from the floor up.
 
 The engine uses a placement heuristic. Item order, container order and constraints influence the result. Demo utilization is the volume occupied by fitted items divided by the container volume.
+
+## Benchmark
+
+Run the three synthetic scenarios with the same container and stacking constraints under both item ordering policies.
+
+```bash
+python -m benchmark --repeats 25
+python -m benchmark --repeats 25 --json
+```
+
+| Scenario | Ascending volume | Descending volume |
+| --- | --- | --- |
+| Tight geometry | 2 of 3 placed · 90% volume | 2 of 3 placed · 100% volume |
+| Weight limit | 2 of 3 placed · 12.5% volume | 1 of 3 placed · 50% volume |
+| Stacking load | 1 of 2 placed · 50% volume | 1 of 2 placed · 50% volume |
+
+Both weight-limit runs reach the same 10 kg payload. In that case, choosing a larger carton first fills more volume and leaves more cartons out. The benchmark reports placed and rejected items, container usage, volume, payload, and median solver time on the machine that runs it.
 
 ## Local API
 

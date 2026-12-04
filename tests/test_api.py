@@ -57,6 +57,21 @@ class PackingApiTest(unittest.TestCase):
                 self.assertEqual(len(result["data"]["unfitItem"]), len(cases))
                 self.assertEqual(result["data"]["box"][0]["gravity"], [0, 0, 0, 0])
 
+    def test_box_gravity_reports_floor_quadrants_in_api_order(self):
+        payload = {
+            "box": [{"name": "Bin", "WHD": [8, 6, 10], "weight": 20}],
+            "item": [
+                {"name": "Front", "WHD": [8, 5, 5], "weight": 12},
+                {"name": "Back", "WHD": [8, 5, 5], "weight": 4},
+            ],
+        }
+        response = self.post_packing(payload)
+        self.assertEqual(response.status_code, 200)
+        plan = response.get_json()["data"]
+        self.assertEqual(plan["unfitItem"], [])
+        self.assertEqual([item["position"][2] for item in plan["fitItem"]], [2.5, 7.5])
+        self.assertEqual(plan["box"][0]["gravity"], [37.5, 37.5, 12.5, 12.5])
+
     def test_multiple_containers_include_bin_for_each_fitted_item(self):
         payload = example_request()
         payload["box"][0]["weight"] = 1

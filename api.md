@@ -28,6 +28,17 @@ Measurements accept up to three decimal places and a magnitude of at most `10000
 
 The response uses `Success` and `data`, with `data.box`, `data.fitItem` and `data.unfitItem`. The engine tries larger containers first, and each cargo item is placed at most once. `position` is the centre of the object in the rotated packing coordinate system. With multiple containers, each fitted record includes `binPartNumber`. An `unfitItem` retains its item geometry for display and represents no placement. A valid plan can succeed with unfit items.
 
+Each container's `gravity` array reports the percentage of placed item weight in four equal quadrants of its X–Z floor. The engine splits each item's weight in proportion to the overlap of its rotated footprint with each quadrant. Y is the height axis.
+
+| Array index | Floor quadrant |
+| --- | --- |
+| 0 | Lower X, lower Z |
+| 1 | Upper X, lower Z |
+| 2 | Lower X, upper Z |
+| 3 | Upper X, upper Z |
+
+A container with zero placed weight returns `[0, 0, 0, 0]`.
+
 Malformed or out-of-range data returns HTTP 400, an oversized request returns HTTP 413, and a non-JSON request returns HTTP 415. These responses include `Success: false` and a `Reason` string.
 
 ## Legacy examples

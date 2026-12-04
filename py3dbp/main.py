@@ -622,46 +622,35 @@ class Packer:
         return
 
     def gravityCenter(self, bin):
-        '''Deviation Of Cargo gravity distribution'''
-        w = bin.width
-        h = bin.height
-
-        # Define areas using decimal.Decimal
-        half_w = w / 2
-        half_h = h / 2
-
-        areas = [
-            {'x_range': (Decimal('0'), half_w), 'y_range': (Decimal('0'), half_h), 'weight': Decimal('0')},
-            {'x_range': (half_w, w), 'y_range': (Decimal('0'), half_h), 'weight': Decimal('0')},
-            {'x_range': (Decimal('0'), half_w), 'y_range': (half_h, h), 'weight': Decimal('0')},
-            {'x_range': (half_w, w), 'y_range': (half_h, h), 'weight': Decimal('0')}
-        ]
+        """Return the weight percentages in the four X/Z floor quadrants."""
+        zero = Decimal('0')
+        half_width = bin.width / 2
+        half_depth = bin.depth / 2
+        quadrants = (
+            (zero, half_width, zero, half_depth),
+            (half_width, bin.width, zero, half_depth),
+            (zero, half_width, half_depth, bin.depth),
+            (half_width, bin.width, half_depth, bin.depth),
+        )
+        weights = [zero] * len(quadrants)
 
         for item in bin.items:
-            x_start = item.position[0]
-            y_start = item.position[1]
-            dimension = item.getDimension()
-            x_end = x_start + dimension[0]
-            y_end = y_start + dimension[1]
-
-            item_area = (x_end - x_start) * (y_end - y_start)
-            item_weight = item.weight
-
-            for area in areas:
-                x_overlap = max(Decimal('0'), min(area['x_range'][1], x_end) - max(area['x_range'][0], x_start))
-                y_overlap = max(Decimal('0'), min(area['y_range'][1], y_end) - max(area['y_range'][0], y_start))
-                overlap_area = x_overlap * y_overlap
-
+            if item.weight == zero:
+                continue
+            x, _, z = item.position
+            width, _, depth = item.getDimension()
+            footprint_area = width * depth
+            for index, (left, right, near, far) in enumerate(quadrants):
+                overlap_width = max(zero, min(right, x + width) - max(left, x))
+                overlap_depth = max(zero, min(far, z + depth) - max(near, z))
+                overlap_area = overlap_width * overlap_depth
                 if overlap_area > 0:
-                    weight_contribution = (overlap_area / item_area) * item_weight
-                    area['weight'] += weight_contribution
+                    weights[index] += item.weight * overlap_area / footprint_area
 
-        total_weight = sum(area['weight'] for area in areas)
-        if total_weight == 0:
-            return [0, 0, 0, 0]  # No items in the bin
-
-        result = [float((area['weight'] / total_weight) * 100) for area in areas]
-        return result
+        total_weight = sum(weights)
+        if total_weight == zero:
+            return [0.0] * len(quadrants)
+        return [float(weight * 100 / total_weight) for weight in weights]
 
     def _pack_group(self, bin, items, fix_point, check_stable, support_surface_ratio):
         '''Place a group atomically, recording each rejection once if it fails.'''
