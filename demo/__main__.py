@@ -242,11 +242,16 @@ def html_report(packer, colors, metrics):
                 title=f"{bin_.bin_name}, {len(bin_.items)} placed", description=f"Items: {items}.",
             )
         )
+    return render_report(packer, metrics, "".join(cards), view_label="Isometric view of both bins")
+
+
+def render_report(packer, metrics, views, *, view_label):
     metric_cards = "".join(f"<div><dt>{label}</dt><dd>{value}</dd></div>" for value, label in metrics)
     template = Template((DEMO_DIR / "layout.html").read_text(encoding="utf-8"))
     return template.substitute(
         metrics=metric_cards,
-        views="".join(cards),
+        views=views,
+        view_label=escape(view_label, quote=True),
         rows=manifest_rows(packer),
         support=f"{MIN_SUPPORT:.0%}",
     )

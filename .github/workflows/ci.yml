@@ -34,3 +34,5 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Verify the generated demo
         run: python -m demo --check
+      - name: Generate the interactive viewer
+        run: python -m demo.interactive --output build/demo-3d.html

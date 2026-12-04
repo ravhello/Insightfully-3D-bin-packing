@@ -1,3 +1,4 @@
 # Demo snapshots are generated as UTF-8 with LF and checked byte for byte.
 docs/assets/demo.html text eol=lf
+docs/assets/demo-3d.html text eol=lf
 docs/assets/demo.svg text eol=lf

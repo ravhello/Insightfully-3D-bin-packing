@@ -2,15 +2,17 @@
 
 [![CI](https://github.com/ravhello/Insightfully-3D-bin-packing/actions/workflows/ci.yml/badge.svg)](https://github.com/ravhello/Insightfully-3D-bin-packing/actions/workflows/ci.yml)
 
-A Python solver that turns a list of boxes into a loading plan for one or more containers. It returns each item's position and orientation, the container it fits in, and items left outside the plan. The demo below uses entirely synthetic data.
+A Python solver that turns a list of boxes into a loading plan for one or more containers. It returns each item's position and orientation, the container it fits in, and items left outside the plan.
 
-![Two isometric containers showing the solver's box placements for the synthetic load](docs/assets/demo.png)
+![Insightfully load planning animation showing a rejected stack and a final six-carton plan](docs/assets/insightfully-carico-3d.gif)
 
-**Demo result** · 10 of 11 items placed across two containers, using 34.3% of their volume and 153 of 155 kg of payload capacity. The oversized box is reported separately.
+*Insightfully showcase · A six-carton example illustrates a stacking limit, an alternative placement, and the final load.*
 
-Download the [standalone HTML demo](docs/assets/demo.html) using GitHub’s download button and open it in a browser to see the isometric views and the placement manifest.
+## Try the solver
 
-## Try the demo
+**Reproducible result** · The synthetic fixture places 10 of 11 items across two containers, using 34.3% of their volume and 153 of 155 kg of payload capacity. The oversized box is reported separately. [Watch the fixture animation](docs/assets/demo.gif).
+
+Download the [interactive 3D viewer](docs/assets/demo-3d.html) using GitHub’s download button and open it in a browser. Drag to rotate a container, zoom, and use the legend to isolate individual cartons. The downloaded viewer loads Plotly from its CDN. The [placement report](docs/assets/demo.html) is available offline and includes the full manifest.
 
 Use Python 3.11 or 3.12. The demo runs locally with the same packing engine as the API.
 
@@ -21,13 +23,17 @@ python -m pip install -r requirements.txt
 python -m demo
 ```
 
-Open `docs/assets/demo.html` in a browser to inspect the generated plan, container utilization and items left out. The input is [a small synthetic load](demo/synthetic_load.json), with two containers and explicit item dimensions and weights.
+Open `docs/assets/demo.html` in a browser to inspect the generated plan, container utilization and items left out. The input is [a small synthetic load](demo/synthetic_load.json), with two containers and explicit item dimensions and weights. To generate a self-contained Plotly viewer that runs without a network connection:
+
+```bash
+python -m demo.interactive --offline --output build/demo-3d.html
+```
 
 ## Inside the solver
 
 - **Placement and constraints**. The engine considers candidate positions and allowed rotations, checks collision and container weight, and applies the configured stacking and support rules.
 - **Packing alternatives**. The Python interface can distribute a load across multiple containers or evaluate each container separately. Binding groups can keep selected items together in a container.
-- **Inspectable output**. The plan includes positions, rotated dimensions, fitted and rejected items, and container-level statistics. The SVG and HTML are generated from the solver output.
+- **Inspectable output**. The plan includes positions, rotated dimensions, fitted and rejected items, and container-level statistics. The reports and 3D viewer come from the same solver output. The animated walkthrough reconstructs the final placements from the floor up.
 
 The engine uses a placement heuristic. Item order, container order and constraints influence the result. Demo utilization is the volume occupied by fitted items divided by the container volume.
 
@@ -53,9 +59,9 @@ The response contains the containers, fitted items with coordinates and orientat
 python -m unittest discover -s tests -v
 ```
 
-[CI](https://github.com/ravhello/Insightfully-3D-bin-packing/actions/workflows/ci.yml) runs the suite and checks that the committed demo matches the solver output on Linux and Windows.
+[CI](https://github.com/ravhello/Insightfully-3D-bin-packing/actions/workflows/ci.yml) runs the suite, checks the placement report against the solver output, and generates the interactive viewer on Linux and Windows.
 
-To refresh the README image after changing the demo, generate the SVG first with `python -m demo`. With Node.js available, run `npm install --no-save --no-package-lock sharp` and `node demo/render-preview.cjs` to export the PNG.
+To refresh the GIF after changing the demo, run `npm install --no-save --no-package-lock sharp` with Node.js available, then `python -m demo.animate`.
 
 ## Credits
 

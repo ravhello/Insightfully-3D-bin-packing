@@ -757,64 +757,75 @@ class Painter:
         self.height = float(bin.height)
         self.depth = float(bin.depth)
 
-    def plotBoxAndItems(self, title="", alpha=0.2, write_name=True, fontsize=10, alpha_proportional=False, top_face_proportional=False, show_edges=True):
-        """Plot the Bin and the items it contains."""
+    def plotBoxAndItems(
+        self,
+        title="",
+        alpha=0.2,
+        write_name=True,
+        fontsize=10,
+        alpha_proportional=False,
+        top_face_proportional=False,
+        show_edges=True,
+        *,
+        show=True,
+    ):
+        """Build a Plotly figure, with the packing engine's Y axis facing up."""
         fig = go.Figure()
 
-        # Plot bin as wireframe
-        self._plotBinWireframe(fig, 0.0, 0.0, 0.0, self.width, self.height, self.depth, color='black')
+        # Plotly uses Z as its vertical axis. The packing engine uses Y for height.
+        self._plotBinWireframe(fig, 0.0, 0.0, 0.0, self.width, self.depth, self.height, color="black")
 
-        # Find max weight for proportional alpha
-        max_weight = max([item.weight for item in self.items]) if len(self.items) > 0 else Decimal('1')
-
+        max_weight = max((item.weight for item in self.items if item.weight is not None), default=0)
         for item in self.items:
-            x, y, z = [float(coord) for coord in item.position]
-            w, h, d = [float(dim) for dim in item.getDimension()]
-            color = item.color
-            text = item.item_id if write_name and 'corner' not in item.item_name else ""
+            x, height, depth = (float(coordinate) for coordinate in item.position)
+            w, h, d = (float(dimension) for dimension in item.getDimension())
+            text = item.item_id if write_name and "corner" not in (item.item_name or "") else ""
 
-            # Calculate alpha and top_alpha
-            if alpha_proportional:
-                alpha = float(item.weight / max_weight) if item.weight is not None else alpha
-            else:
-                alpha = alpha
-            if top_face_proportional:
-                top_alpha = 1 - float(item.loadbear / max_weight)
-                top_alpha = max(0, min(top_alpha, 1))  # Ensure alpha is between 0 and 1
-            else:
-                top_alpha = alpha
+            item_alpha = alpha
+            if max_weight > 0 and alpha_proportional and item.weight is not None:
+                item_alpha = float(item.weight / max_weight)
+            top_alpha = item_alpha
+            if max_weight > 0 and top_face_proportional:
+                top_alpha = min(1, max(0, 1 - float(item.loadbear / max_weight)))
 
-            if item.typeof == 'cube':
-                # Plot the cube with optional top face adjustment
-                self._plotCube(fig, x, y, z, w, h, d,
-                               color=color, opacity=alpha, text=text, fontsize=fontsize,
-                               show_edges=show_edges, item_name=item.item_name, top_alpha=top_alpha, top_face_proportional=top_face_proportional)
-            elif item.typeof == 'cylinder':
-                # Plot cylinder if applicable
-                self._plotCylinder(fig, x, y, z, w, h, d,
-                                   color=color, opacity=alpha, text=text, fontsize=fontsize,
-                                   show_edges=show_edges, item_name=item.item_name, top_alpha=top_alpha, top_face_proportional=top_face_proportional)
+            if item.typeof == "cube":
+                draw = self._plotCube
+            elif item.typeof == "cylinder":
+                draw = self._plotCylinder
             else:
                 if external_logger:
-                    external_logger.warning(f'Item {item.item_id} has an invalid type: {item.typeof}')
-                    external_logger.warning(f'Item {item.item_id} will not be plotted')
+                    external_logger.warning(
+                        "Item %s has an invalid type and will not be plotted: %s",
+                        item.item_id, item.typeof,
+                    )
+                continue
 
-        # Configure plot layout
+            draw(
+                fig, x, depth, height, w, d, h,
+                color=item.color, opacity=item_alpha, text=text, fontsize=fontsize,
+                show_edges=show_edges, item_name=item.item_name, top_alpha=top_alpha,
+                top_face_proportional=top_face_proportional,
+            )
+
         fig.update_layout(
             title=title,
             scene=dict(
-                xaxis_title='X Axis',
-                yaxis_title='Y Axis',
-                zaxis_title='Z Axis',
-                aspectmode='data'
+                xaxis_title="Width (X)",
+                yaxis_title="Depth (Z)",
+                zaxis_title="Height (Y)",
+                aspectmode="data",
+                camera=dict(
+                    up=dict(x=0, y=0, z=1),
+                    eye=dict(x=1.25, y=1.25, z=1.25),
+                ),
             ),
-            autosize=True,  # Ensure it resizes automatically
-            template='plotly_white'  # Optional, improves aesthetics
+            autosize=True,
+            template="plotly_white",
         )
 
-        fig.show(config={"displayModeBar": True, "responsive": True})
-
-        return fig  # Return the generated figure
+        if show:
+            fig.show(config={"displayModeBar": True, "responsive": True})
+        return fig
 
     @staticmethod
     def plotAllBinsSeparately(bins, title_prefix="", alpha=0.2, write_name=True, fontsize=10,
