@@ -29,6 +29,12 @@ Open `docs/assets/demo.html` in a browser to inspect the generated plan, contain
 python -m demo.interactive --offline --output build/demo-3d.html
 ```
 
+## Original Plotly walkthrough
+
+![Original Insightfully pitch recording showing a rotating Plotly container and its item legend](docs/assets/plotly-pitch.gif)
+
+This walkthrough came from slide 4 of the Insightfully pitch deck. It shows the historical [`example0` load](example0.py), with the camera orbit and the legend visible throughout.
+
 ## Inside the solver
 
 - **Placement and constraints**. The engine considers candidate positions and allowed rotations, checks collision and container weight, and applies the configured stacking and support rules.
