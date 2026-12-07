@@ -5,17 +5,55 @@ import json
 from html import escape
 from pathlib import Path
 
-from plotly.io import to_html
+from plotly.offline import get_plotlyjs
+from plotly.offline.offline import get_plotlyjs_version
 
 from py3dbp import Painter
 
 from .__main__ import DEFAULT_OUTPUT, DEMO_DIR, PALETTE, decimal_text, render_report, solve, summary
 
 
+VIEWER_SCRIPT = """<script>
+  document.addEventListener("DOMContentLoaded", async () => {
+    const status = document.getElementById("viewer-status");
+    if (!window.Plotly) {
+      status.textContent = "The 3D plots could not load. The static report and placement manifest are still available.";
+      document.querySelectorAll(".packing-plot").forEach(plot => { plot.hidden = true; });
+      return;
+    }
+    const views = JSON.parse(document.getElementById("packing-views").textContent);
+    try {
+      await Promise.all(views.map(({id, figure}) => window.Plotly.newPlot(
+        id, figure.data, figure.layout, {displaylogo: false, responsive: true}
+      )));
+      status.hidden = true;
+    } catch {
+      status.textContent = "A 3D plot could not render. The static report and placement manifest are still available.";
+      document.querySelectorAll(".packing-plot:empty").forEach(plot => { plot.hidden = true; });
+    }
+  });
+  </script>"""
+
+
+def viewer_scripts(views, include_plotlyjs):
+    data = json.dumps(views, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    if include_plotlyjs is True:
+        plotly = f"<script>{get_plotlyjs()}</script>"
+    else:
+        source = "plotly.min.js" if include_plotlyjs == "directory" else include_plotlyjs
+        if source == "cdn":
+            source = f"https://cdn.plot.ly/plotly-gl3d-{get_plotlyjs_version()}.min.js"
+        plotly = ""
+        if isinstance(source, str) and source.endswith(".js"):
+            plotly = f'<script defer src="{escape(source, quote=True)}"></script>'
+    return f'{plotly}\n  <script type="application/json" id="packing-views">{data}</script>\n  {VIEWER_SCRIPT}'
+
+
 def viewer_html(fixture, *, include_plotlyjs="cdn"):
     packer = solve(fixture)
     colors = {spec["name"]: PALETTE[index % len(PALETTE)] for index, spec in enumerate(fixture["item"])}
     cards = []
+    views = []
     for index, container in enumerate(packer.bins):
         for item in container.items:
             item.color = colors[item.item_name]
@@ -32,21 +70,23 @@ def viewer_html(fixture, *, include_plotlyjs="cdn"):
             ),
             legend=dict(orientation="h", x=0, y=1, yanchor="bottom"),
         )
-        plot = to_html(
-            figure,
-            full_html=False,
-            include_plotlyjs=include_plotlyjs if index == 0 else False,
-            div_id=f"packing-bin-{index + 1}",
-            config={"displaylogo": False, "responsive": True},
-        )
+        plot_id = f"packing-bin-{index + 1}"
+        views.append({"id": plot_id, "figure": json.loads(figure.to_json())})
         weight = decimal_text(container.getTotalWeight())
         capacity = decimal_text(container.max_weight)
         cards.append(
             f'<article class="viewer"><h2>{escape(container.bin_name)}</h2>'
             f'<p>{weight} / {capacity} kg. Drag to rotate and use the legend to isolate cartons.</p>'
-            f'{plot}</article>'
+            f'<div class="packing-plot" id="{plot_id}"></div></article>'
         )
-    return render_report(packer, summary(packer), "".join(cards), view_label="Interactive 3D packing views")
+    return render_report(
+        packer,
+        summary(packer),
+        "".join(cards),
+        view_label="Interactive 3D packing views",
+        interactive=True,
+        scripts=viewer_scripts(views, include_plotlyjs),
+    )
 
 
 def main():

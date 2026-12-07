@@ -245,13 +245,25 @@ def html_report(packer, colors, metrics):
     return render_report(packer, metrics, "".join(cards), view_label="Isometric view of both bins")
 
 
-def render_report(packer, metrics, views, *, view_label):
+def render_report(packer, metrics, views, *, view_label, interactive=False, scripts=""):
+    overview_url = "https://ravhello.github.io/Insightfully-3D-bin-packing/"
+    related_file = "demo.html" if interactive else "demo-3d.html"
+    related_label = "Open the static placement report" if interactive else "Open the interactive 3D viewer"
+    viewer_status = (
+        '    <p id="viewer-status" role="status">The static report and placement manifest are ready to use.</p>\n'
+        if interactive else ""
+    )
     metric_cards = "".join(f"<div><dt>{label}</dt><dd>{value}</dd></div>" for value, label in metrics)
     template = Template((DEMO_DIR / "layout.html").read_text(encoding="utf-8"))
     return template.substitute(
         metrics=metric_cards,
         views=views,
         view_label=escape(view_label, quote=True),
+        overview_url=overview_url,
+        related_url=f"{overview_url}assets/{related_file}",
+        related_label=related_label,
+        viewer_status=viewer_status,
+        scripts=f"\n  {scripts}" if scripts else "",
         rows=manifest_rows(packer),
         support=f"{MIN_SUPPORT:.0%}",
     )

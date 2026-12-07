@@ -14,7 +14,7 @@ A Python solver that turns a list of boxes into a loading plan for one or more c
 
 **Reproducible result** · The synthetic fixture places 10 of 11 items across two containers, using 34.3% of their volume and 153 of 155 kg of payload capacity. The oversized box is reported separately. [Watch the fixture animation](docs/assets/demo.gif).
 
-Drag to rotate a container, zoom, and use the legend to isolate individual cartons in the live viewer. The [placement report](docs/assets/demo.html) can be downloaded and opened offline and includes the full manifest.
+Drag to rotate a container, zoom, and use the legend to isolate individual cartons in the live viewer. The viewer loads only the 3D Plotly bundle. The [placement report](docs/assets/demo.html) is available immediately, opens offline when downloaded, and includes the full manifest.
 
 Use Python 3.11 or 3.12. The demo runs locally with the same packing engine as the API.
 

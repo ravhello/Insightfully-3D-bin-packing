@@ -7,6 +7,11 @@
   <style>
     :root { color-scheme: dark; font-family: system-ui, Segoe UI, sans-serif; background: #0e1a2c; color: #e5eef7; }
     body { margin: 0; }
+    .demo-nav { display: flex; flex-wrap: wrap; gap: .6rem 1rem; margin: 0 0 22px; }
+    .demo-nav a { color: #a7f3e7; text-underline-offset: .2em; }
+    .demo-nav a:focus-visible { outline: 2px solid #70e0ce; outline-offset: 3px; }
+    .packing-plot { min-height: 390px; }
+    .packing-plot[hidden] { display: none; }
     main { max-width: 1060px; margin: auto; padding: 46px 24px; }
     .scenario { color: #70e0ce; font-size: .83rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
     h1 { margin: 8px 0 0; font-size: clamp(2.5rem, 6vw, 4rem); line-height: 1.08; letter-spacing: -.05em; }
@@ -38,6 +43,11 @@
 </head>
 <body>
   <main>
+    <nav class="demo-nav" aria-label="Demo navigation">
+      <a href="https://ravhello.github.io/Insightfully-3D-bin-packing/">Project overview</a>
+      <a href="https://ravhello.github.io/Insightfully-3D-bin-packing/assets/demo-3d.html">Open the interactive 3D viewer</a>
+      <a href="#manifest">Jump to the placement manifest</a>
+    </nav>
     <header>
       <span class="scenario">Synthetic scenario</span>
       <h1>3D load planning</h1>

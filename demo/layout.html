@@ -7,6 +7,11 @@
   <style>
     :root { color-scheme: dark; font-family: system-ui, Segoe UI, sans-serif; background: #0e1a2c; color: #e5eef7; }
     body { margin: 0; }
+    .demo-nav { display: flex; flex-wrap: wrap; gap: .6rem 1rem; margin: 0 0 22px; }
+    .demo-nav a { color: #a7f3e7; text-underline-offset: .2em; }
+    .demo-nav a:focus-visible { outline: 2px solid #70e0ce; outline-offset: 3px; }
+    .packing-plot { min-height: 390px; }
+    .packing-plot[hidden] { display: none; }
     main { max-width: 1060px; margin: auto; padding: 46px 24px; }
     .scenario { color: #70e0ce; font-size: .83rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
     h1 { margin: 8px 0 0; font-size: clamp(2.5rem, 6vw, 4rem); line-height: 1.08; letter-spacing: -.05em; }
@@ -38,13 +43,18 @@
 </head>
 <body>
   <main>
+    <nav class="demo-nav" aria-label="Demo navigation">
+      <a href="$overview_url">Project overview</a>
+      <a href="$related_url">$related_label</a>
+      <a href="#manifest">Jump to the placement manifest</a>
+    </nav>
     <header>
       <span class="scenario">Synthetic scenario</span>
       <h1>3D load planning</h1>
       <p>Two bins and a set of sample cartons. The solver tries feasible placements within bin dimensions, payload limits and stacking constraints.</p>
     </header>
     <dl class="metrics">$metrics</dl>
-    <section aria-label="$view_label" class="views">$views</section>
+$viewer_status    <section aria-label="$view_label" class="views">$views</section>
     <h2 id="manifest">Placement manifest</h2>
     <p>Positions and placed dimensions are shown in solver X × Y × Z order. Y is vertical. The oversize carton deliberately exceeds both bins.</p>
     <div class="table-area" tabindex="0" role="region" aria-labelledby="manifest">
@@ -54,6 +64,6 @@
       </table>
     </div>
     <p>Volume occupied is placed carton volume divided by the combined volume of both bins. The support-area threshold is set to $support. This is one heuristic result for the synthetic input.</p>
-  </main>
+  </main>$scripts
 </body>
 </html>
