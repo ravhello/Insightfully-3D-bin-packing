@@ -4,387 +4,73 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Explore Insightfully's 3D bin packing solver, an interactive load plan, and a reproducible synthetic fixture.">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light">
   <title>Insightfully 3D Bin Packing · Interactive demo</title>
-  <style>
-    :root {
-      color-scheme: dark;
-      --canvas: #0c1726;
-      --surface: #142337;
-      --ink: #edf4fb;
-      --muted: #b6c8d9;
-      --line: #334c64;
-      --mint: #78ebd7;
-      font-family: system-ui, Segoe UI, sans-serif;
-      background: var(--canvas);
-      color: var(--ink);
-    }
-
-    *,
-    *::before,
-    *::after { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      line-height: 1.55;
-    }
-
-    a { color: var(--mint); }
-
-    a:focus-visible,
-    input:focus-visible {
-      outline: 3px solid #ffcf84;
-      outline-offset: 4px;
-    }
-
-    .wrap {
-      width: min(1120px, calc(100% - 48px));
-      margin-inline: auto;
-    }
-
-    .site-header {
-      border-bottom: 1px solid var(--line);
-    }
-
-    .header-content {
-      min-height: 72px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding-block: 12px;
-    }
-
-    .wordmark {
-      font-size: 1.15rem;
-      font-weight: 750;
-      letter-spacing: -.025em;
-    }
-
-    .source-link {
-      text-decoration-thickness: 1px;
-      text-underline-offset: .22em;
-    }
-
-    .hero {
-      display: grid;
-      grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
-      align-items: center;
-      gap: clamp(24px, 5vw, 64px);
-      padding-block: clamp(42px, 8vw, 100px) clamp(36px, 6vw, 72px);
-    }
-
-    h1 {
-      margin: 0;
-      font-size: clamp(2.5rem, 5vw, 4.65rem);
-      line-height: 1.02;
-      letter-spacing: -.065em;
-      text-wrap: balance;
-    }
-
-    .intro {
-      max-width: 39ch;
-      margin: 18px 0 24px;
-      color: var(--muted);
-      font-size: clamp(1rem, 1.65vw, 1.2rem);
-    }
-
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-block: 0 15px;
-    }
-
-    .action {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 48px;
-      padding: 10px 15px;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      color: var(--ink);
-      font-size: .94rem;
-      font-weight: 680;
-      text-align: center;
-      text-decoration: none;
-    }
-
-    .action:first-child {
-      border-color: var(--mint);
-      background: var(--mint);
-      color: #0b241e;
-    }
-
-    .action:hover { border-color: var(--mint); }
-    .action:first-child:hover { background: #adf9ec; }
-
-    .usage {
-      margin: 0;
-      color: var(--muted);
-      font-size: .88rem;
-    }
-
-    .metrics {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-      margin: 30px 0 0;
-    }
-
-    .metrics div {
-      display: grid;
-      grid-template-rows: auto auto;
-      align-content: start;
-      min-width: 0;
-      padding: 11px 9px;
-      border-top: 1px solid var(--line);
-    }
-
-    .metrics dt {
-      grid-row: 2;
-      color: var(--muted);
-      font-size: .82rem;
-    }
-
-    .metrics dd {
-      grid-row: 1;
-      margin: 0;
-      color: var(--ink);
-      font-size: clamp(1.05rem, 2.25vw, 1.65rem);
-      font-weight: 740;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-
-    .metrics dd small {
-      font-size: .62em;
-      font-weight: 700;
-    }
-
-    .fixture-label {
-      margin: 4px 0 0;
-      color: var(--muted);
-      font-size: .78rem;
-    }
-
-    figure {
-      display: grid;
-      grid-template-columns: 1rem minmax(0, 1fr);
-      gap: 8px;
-      margin: 0;
-      padding: clamp(11px, 2.3vw, 20px);
-      border: 1px solid var(--line);
-      border-radius: 20px;
-      background: var(--surface);
-      box-shadow: 0 22px 54px #040b154d;
-    }
-
-    .preview {
-      grid-column: 1 / -1;
-      grid-row: 1;
-      display: grid;
-      grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-      place-items: center;
-      overflow: hidden;
-      aspect-ratio: 800 / 408;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      background: #0e1a2c;
-    }
-
-    .preview picture { width: 100%; height: 100%; }
-
-    .preview img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-
-    .preview .still-image,
-    .still-caption { display: none; }
-
-    .motion-switch {
-      grid-column: 1;
-      grid-row: 2;
-      align-self: center;
-      width: 1rem;
-      height: 1rem;
-      margin: 0;
-      accent-color: var(--mint);
-    }
-
-    .switch-label {
-      grid-column: 2;
-      grid-row: 2;
-      justify-self: start;
-      color: var(--ink);
-      font-size: .83rem;
-      cursor: pointer;
-    }
-
-    .motion-switch:checked ~ .preview picture,
-    .motion-switch:checked ~ figcaption .motion-caption { display: none; }
-
-    .motion-switch:checked ~ .preview .still-image,
-    .motion-switch:checked ~ figcaption .still-caption { display: block; }
-
-    figcaption {
-      grid-column: 1 / -1;
-      grid-row: 3;
-      color: var(--muted);
-      font-size: .85rem;
-    }
-
-    .benchmark {
-      display: grid;
-      grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
-      align-items: start;
-      gap: 16px 30px;
-      padding: 21px clamp(16px, 3vw, 30px);
-      border: 1px solid var(--line);
-      border-radius: 15px;
-      background: var(--surface);
-    }
-
-    .benchmark h2 {
-      margin: 0;
-      font-size: 1.25rem;
-      letter-spacing: -.025em;
-    }
-
-    .benchmark p {
-      max-width: 46ch;
-      margin: 7px 0 11px;
-      color: var(--muted);
-      font-size: .9rem;
-    }
-
-    .benchmark table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: .88rem;
-      font-variant-numeric: tabular-nums;
-      text-align: left;
-    }
-
-    .benchmark th,
-    .benchmark td { padding: 8px; }
-
-    .benchmark thead th {
-      color: var(--muted);
-      font-weight: 580;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .benchmark tbody th { font-weight: 650; }
-    .benchmark tbody tr + tr { border-top: 1px solid var(--line); }
-
-    .project-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px 24px;
-      margin: 16px 0 0;
-      padding: 16px 0;
-      border-bottom: 1px solid var(--line);
-      font-size: .91rem;
-    }
-
-    footer {
-      padding-block: 22px 36px;
-      color: var(--muted);
-      font-size: .83rem;
-    }
-
-    @media (max-width: 768px) {
-      .wrap { width: min(640px, calc(100% - 32px)); }
-      .hero { grid-template-columns: minmax(0, 1fr); align-items: start; }
-      .metrics { max-width: 460px; }
-      .benchmark { grid-template-columns: minmax(0, 1fr); }
-    }
-
-    @media (max-width: 380px) {
-      .actions { display: grid; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .motion-switch, .switch-label, .motion-caption { display: none; }
-      .still-caption { display: block; }
-      figcaption { grid-row: 2; }
-    }
-  </style>
+  <link rel="icon" href="/assets/portfolio/favicon.png" type="image/png">
+  <link rel="stylesheet" href="assets/project-portfolio.css">
+  <link rel="stylesheet" href="/assets/portfolio/v1.css">
 </head>
-<body>
-  <header class="site-header">
-    <div class="wrap header-content">
-      <span class="wordmark">Insightfully</span>
-      <a class="source-link" href="https://github.com/ravhello/Insightfully-3D-bin-packing">GitHub repository</a>
-    </div>
-  </header>
-
-  <main class="wrap">
-    <section class="hero" aria-labelledby="page-title">
-      <div>
-        <h1 id="page-title">3D bin packing</h1>
-        <p class="intro">Explore a loading plan generated by a Python solver that checks carton dimensions, container weight limits, and stacking constraints.</p>
-
-        <div class="actions">
-          <a class="action" href="assets/demo-3d.html">Open interactive 3D demo</a>
-          <a class="action" href="assets/demo.html">View placement report</a>
+<body class="portfolio-page packing-portfolio">
+  <a class="project-skip" href="#content">Skip to content</a>
+  <header class="portfolio-bar"><div class="portfolio-bar-inner">
+  <a class="portfolio-brand" href="/"><span class="portfolio-wordmark" aria-hidden="true">RR</span><span>Riccardo Ravello</span></a>
+  <nav class="portfolio-nav" aria-label="Portfolio"><a href="/#projects">Projects</a><a href="https://github.com/ravhello/Insightfully-3D-bin-packing">GitHub <span aria-hidden="true">↗</span></a></nav>
+</div></header>
+  <main id="content">
+    <section class="project-hero" aria-labelledby="page-title">
+      <div class="project-wrap project-hero-grid">
+        <div>
+          <h1 id="page-title">3D bin packing</h1>
+          <p class="project-lead">Plan how cartons fit across containers while checking dimensions, payload limits and stacking constraints.</p>
+          <div class="project-actions">
+            <a class="project-button" href="assets/demo-3d.html">Explore the interactive load plan</a>
+            <a class="project-button project-button-secondary" href="assets/demo.html">View placement report</a>
+          </div>
+          <dl class="packing-metrics" aria-label="Synthetic fixture results">
+            <div><dt>Cartons placed</dt><dd>10 / 11</dd></div>
+            <div><dt>Containers used</dt><dd>2</dd></div>
+            <div><dt>Payload used</dt><dd>153 / 155 <small>kg</small></dd></div>
+          </dl>
+          <p class="packing-note">One oversize carton remains unplaced in this synthetic run.</p>
         </div>
-        <p class="usage">Rotate and zoom in 3D, or inspect positions and weights in the report.</p>
-
-        <dl class="metrics" aria-label="Synthetic fixture results">
-          <div><dt>Cartons placed</dt><dd>10 / 11</dd></div>
-          <div><dt>Containers used</dt><dd>2</dd></div>
-          <div><dt>Payload used</dt><dd>153 / 155 <small>kg</small></dd></div>
-        </dl>
-        <p class="fixture-label">Synthetic run with one oversize carton left unplaced.</p>
+        <figure class="project-media">
+          <img src="assets/demo.png" width="1493" height="773" alt="The solver’s synthetic loading plan shows differently sized cartons placed in two containers">
+          <figcaption>Loading plan generated by the Python solver. The 3D view lets you rotate and zoom.</figcaption>
+        </figure>
       </div>
-
-      <figure>
-        <input id="use-still" type="checkbox" class="motion-switch">
-        <div class="preview">
-          <picture>
-            <source media="(prefers-reduced-motion: reduce)" srcset="assets/demo.png" width="1493" height="773">
-            <img src="assets/plotly-pitch.gif" alt="3D carton packing layout" width="800" height="408">
-          </picture>
-          <img class="still-image" src="assets/demo.png" alt="Static preview of the two containers in the synthetic demo" width="1493" height="773">
-        </div>
-        <label class="switch-label" for="use-still">Show a static preview</label>
-        <figcaption>
-          <span class="motion-caption">Original Plotly walkthrough from the Insightfully pitch deck.</span>
-          <span class="still-caption">Static preview of the synthetic fixture.</span>
-        </figcaption>
-      </figure>
     </section>
-
-    <section class="benchmark" aria-labelledby="benchmark-title">
+    <section class="project-wrap project-section packing-comparison" aria-labelledby="benchmark-title">
       <div>
         <h2 id="benchmark-title">Packing order benchmark</h2>
         <p>In a separate weight-limited fixture, both runs use 10 kg. Packing smaller cartons first fits more items, while packing larger ones first occupies more space.</p>
-        <a class="source-link" href="https://github.com/ravhello/Insightfully-3D-bin-packing#benchmark">Read the benchmark</a>
+        <p class="project-detail"><a href="https://github.com/ravhello/Insightfully-3D-bin-packing#benchmark">Read the reproducible benchmark</a></p>
       </div>
-      <table aria-labelledby="benchmark-title">
-        <thead>
-          <tr><th scope="col">Packing order</th><th scope="col">Cartons placed</th><th scope="col">Volume occupied</th></tr>
-        </thead>
-        <tbody>
-          <tr><th scope="row">Increasing volume</th><td>2 / 3</td><td>12.5%</td></tr>
-          <tr><th scope="row">Decreasing volume</th><td>1 / 3</td><td>50%</td></tr>
-        </tbody>
-      </table>
+      <div class="packing-table">
+        <table aria-labelledby="benchmark-title">
+          <thead><tr><th scope="col">Packing order</th><th scope="col">Cartons placed</th><th scope="col">Volume occupied</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Increasing volume</th><td>2 / 3</td><td>12.5%</td></tr>
+            <tr><th scope="row">Decreasing volume</th><td>1 / 3</td><td>50%</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
-
-    <nav class="project-links" aria-label="More about the project">
-      <a class="source-link" href="assets/insightfully-load-demo.gif">Watch the six-carton walkthrough</a>
-    </nav>
+    <section class="project-wrap project-section packing-comparison" id="palletways" aria-labelledby="palletways-title">
+      <div>
+        <h2 id="palletways-title">Palletways · 3D load planning</h2>
+        <p>A separate synthetic trailer case fits 42 pallets with stacking, compared with 33 in the floor-only reference.</p>
+        <p class="project-detail"><a href="https://insightfully.it/en/projects/palletways/">Explore the Palletways simulation on Insightfully ↗</a></p>
+      </div>
+      <a class="packing-case-media" href="https://insightfully.it/en/projects/palletways/" aria-label="Open the Palletways trailer simulation"><img src="/assets/portfolio/palletways.webp" width="1100" height="578" loading="lazy" decoding="async" alt="A simulated trailer carries 42 pallets arranged on two levels"></a>
+    </section>
+    <section class="project-wrap project-section" aria-labelledby="packing-walkthroughs">
+      <h2 id="packing-walkthroughs">Original walkthroughs</h2>
+      <nav class="project-links" aria-label="The original 3D bin packing walkthroughs">
+        <a href="assets/plotly-pitch.gif">Original Plotly pitch animation</a>
+        <a href="assets/insightfully-load-demo.gif">Six-carton walkthrough</a>
+      </nav>
+    </section>
   </main>
-
-  <footer class="wrap">
-    Built on <a class="source-link" href="https://github.com/jerry800416/3D-bin-packing">Hsu Ruei-Chang’s 3D Bin Packing</a>.
-  </footer>
+  <footer class="portfolio-footer project-wrap"><p>Based on <a href="https://github.com/jerry800416/3D-bin-packing">Hsu Ruei-Chang’s 3D Bin Packing</a>.</p></footer>
 </body>
 </html>
