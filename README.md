@@ -4,7 +4,7 @@
 
 A Python solver that turns a list of boxes into a loading plan for one or more containers. It returns each item's position and orientation, the container it fits in, and items left outside the plan.
 
-**[Open the live 3D demo](https://ravhello.github.io/Insightfully-3D-bin-packing/assets/demo-3d.html)** · [Project overview](https://ravhello.github.io/Insightfully-3D-bin-packing/) · [Benchmark](#benchmark)
+**[Open the live 3D demo](https://ravhello.github.io/Insightfully-3D-bin-packing/assets/demo-3d.html)** · [Project overview](https://ravhello.github.io/Insightfully-3D-bin-packing/) · [Palletways load-planning case study](https://insightfully.it/en/projects/palletways/) · [Benchmark](#benchmark)
 
 ![Insightfully load planning animation showing a rejected stack and a final six-carton plan](docs/assets/insightfully-load-demo.gif)
 
