@@ -47,12 +47,11 @@ body.portfolio-page {
   .project-hero-grid { grid-template-columns: minmax(0, 1fr); align-items: start; }
   .project-facts { grid-template-columns: 1fr; }
 }
-.packing-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: 1.65rem 0 0; }
+.packing-title-subline { display: block; margin-top: .13em; font-size: .66em; line-height: 1.12; letter-spacing: -.045em; }
+.packing-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin: 1.65rem 0 0; }
 .packing-metrics div { min-width: 0; padding: .58rem 0 .45rem; border-top: 1px solid #6b8d7e; display: flex; flex-direction: column-reverse; justify-content: start; }
 .packing-metrics dt { color: #dce8df; font-size: .79rem; }
 .packing-metrics dd { margin: 0; color: #fffef9; font-size: clamp(1.05rem,2.4vw,1.58rem); font-variant-numeric: tabular-nums; font-weight: 720; white-space: nowrap; }
-.packing-metrics small { font-size: .64em; }
-.packing-note { margin: .45rem 0 0; color: #dce8df; font-size: .85rem; }
 .packing-comparison { display: grid; grid-template-columns: minmax(0,.92fr) minmax(0,1.08fr); gap: 1.25rem 2rem; }
 .packing-table { overflow-x: auto; border: 1px solid var(--portfolio-line, #d9e0d5); border-radius: .75rem; background: var(--portfolio-surface,#fffef9); }
 .packing-table table { width: 100%; border-collapse: collapse; text-align: left; font-size: .91rem; font-variant-numeric: tabular-nums; }
@@ -60,6 +59,7 @@ body.portfolio-page {
 .packing-table thead { color: var(--portfolio-muted,#526258); }
 .packing-table tbody tr { border-top: 1px solid var(--portfolio-line, #d9e0d5); }
 .packing-table td { white-space: nowrap; }
+.packing-case-media { min-width: 0; margin: 0; }
 .packing-case-media img { display: block; width: 100%; height: auto; border: 1px solid var(--portfolio-line, #d9e0d5); border-radius: .75rem; }
 @media (max-width: 760px) { .packing-comparison { grid-template-columns: minmax(0,1fr); } }
 @media (max-width: 390px) { .packing-table :is(th,td) { padding: .53rem .45rem; } .packing-metrics { gap: .44rem; } }
