@@ -24,8 +24,8 @@ body.portfolio-page {
 .project-media figcaption { margin: .55rem .32rem .15rem; color: #dce8df; font-size: .85rem; }
 .project-section { padding-block: clamp(1.8rem, 5vw, 3.4rem); border-bottom: 1px solid var(--portfolio-line, #d9e0d5); }
 .portfolio-page .project-section h2 { margin: 0 0 .72rem; color: var(--portfolio-dark, #112c23); font-size: clamp(1.5rem, 3.4vw, 2.65rem); line-height: 1.15; letter-spacing: -.043em; }
-.portfolio-page .project-section h3 { margin: 0 0 .4rem; color: var(--portfolio-ink, #172921); font-size: 1.09rem; }
-.project-section p { margin: .55rem 0 .8rem; max-width: 74ch; }
+.portfolio-page .project-section h3:not(:where(.pk-demo h3)) { margin: 0 0 .4rem; color: var(--portfolio-ink, #172921); font-size: 1.09rem; }
+.project-section p:not(:where(.pk-demo p)) { margin: .55rem 0 .8rem; max-width: 74ch; }
 .project-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; margin-top: 1rem; }
 .project-facts article { min-width: 0; padding: 1rem; border: 1px solid var(--portfolio-line, #d9e0d5); border-radius: .75rem; background: var(--portfolio-surface, #fffef9); }
 .project-facts p { margin: 0; font-size: .94rem; }
@@ -63,3 +63,36 @@ body.portfolio-page {
 .packing-case-media img { display: block; width: 100%; height: auto; border: 1px solid var(--portfolio-line, #d9e0d5); border-radius: .75rem; }
 @media (max-width: 760px) { .packing-comparison { grid-template-columns: minmax(0,1fr); } }
 @media (max-width: 390px) { .packing-table :is(th,td) { padding: .53rem .45rem; } .packing-metrics { gap: .44rem; } }
+
+.packing-section-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .55rem 1.5rem; margin-block-end: 1.25rem; }
+.packing-section-head > a { align-self: center; color: var(--portfolio-green, #285a42); text-underline-offset: .2em; }
+.packing-section-head p { color: var(--portfolio-muted, #526258); }
+.pk-demo :where(p, dl, figure) { margin: 0; }
+.pk-demo :where(button) { font: inherit; }
+.packing-replay .pk-demo [hidden] { display: none !important; }
+.packing-plan-facts { margin: 0 0 1rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+.packing-plan-facts > div { min-width: 0; padding: 1rem; border: 1px solid var(--portfolio-line, #d9e0d5); border-radius: .75rem; background: var(--portfolio-surface, #fffef9); }
+.packing-plan-facts dt, .packing-inspector-values dt { color: var(--portfolio-muted, #526258); font-size: .82rem; }
+.packing-plan-facts dd { margin: .15rem 0; font-size: clamp(1.3rem, 3vw, 2rem); font-weight: 750; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.packing-plan-facts small { color: var(--portfolio-muted, #526258); }
+.packing-inspector { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.5fr); overflow: clip; border: 1px solid #c8d7cb; border-radius: .85rem; background: var(--portfolio-surface, #fffef9); }
+.packing-inspector[hidden] { display: none; }
+.packing-inspector-pick { min-width: 0; padding: 1.15rem; background: #e8eee7; }
+.packing-inspector-pick label { display: block; margin-block-end: .35rem; font-size: .87rem; font-weight: 750; }
+.packing-inspector-pick select { width: 100%; min-height: 44px; padding: .42rem .65rem; border: 1px solid #779384; border-radius: .45rem; color: #172921; background: #fffef9; font: inherit; }
+.packing-inspector-pick p { color: #455e51; font-size: .88rem; }
+.packing-inspector-values { min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: .6rem 1rem; column-gap: .85rem; }
+.packing-inspector-values > div { min-width: 0; padding-block: .61rem; border-bottom: 1px solid var(--portfolio-line, #d9e0d5); }
+.packing-inspector-values dd { margin: .12rem 0 0; color: #18392e; font-weight: 730; font-variant-numeric: tabular-nums; }
+.packing-inspector-values small { color: var(--portfolio-muted, #526258); }
+.packing-method { margin-top: 1rem; border-block: 1px solid var(--portfolio-line, #d9e0d5); }
+.packing-method summary { padding: .7rem .2rem; cursor: pointer; font-weight: 720; }
+.packing-method > div { padding: 0 .2rem .5rem; color: var(--portfolio-muted, #526258); }
+@media (max-width: 720px) {
+  .packing-inspector { grid-template-columns: minmax(0, 1fr); }
+  .packing-inspector-values { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .packing-plan-facts { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  .packing-plan-facts > div { padding: .8rem; }
+}

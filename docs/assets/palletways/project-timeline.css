@@ -1,0 +1,130 @@
+/* One time scale across the independent demos. Budget and month selectors retain their own styling. */
+.project-timeline {
+  --transport-accent: #99ebce;
+  --transport-active: var(--transport-accent);
+  --transport-background: #192129;
+  display: grid;
+  grid-template-columns: auto auto minmax(36px,1fr) max-content auto;
+  grid-column: 1 / -1;
+  gap: clamp(2px, .7vw, 9px);
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: .38rem clamp(.35rem, 1.25vw, 1.1rem);
+  border-block: 1px solid #ffffff24;
+  color: #fffaf6;
+  background: var(--transport-background);
+  font-variant-numeric: tabular-nums;
+  overflow-anchor: none;
+}
+.gr .project-timeline { --transport-accent: var(--gr-accent); --transport-background: #301c28; }
+.pk-demo .project-timeline { --transport-accent: #ffb99b; --transport-background: #30201f; }
+.sl-demo .project-timeline {
+  --transport-accent: #dec1f8;
+  --transport-secondary: #afeacb;
+  --transport-primary-track: #705686;
+  --transport-secondary-track: #42645b;
+  --transport-background: #2a213c;
+}
+.fc-demo .project-timeline { --transport-accent: #b7dafa; --transport-background: #15283e; }
+.vtd .project-timeline { --transport-accent: var(--vt-peer); --transport-background: var(--vt-bg); }
+.pr-demo .project-timeline { --transport-accent: var(--pr-accent); --transport-background: var(--pr-dark); }
+.sp-demo .project-timeline { --transport-accent: var(--sp-accent); --transport-background: #2f1e30; }
+.ynp-shell .project-timeline { --transport-accent: #c8e7d4; --transport-background: #244b3b; }
+.llm-dual .project-timeline { --transport-accent: var(--llm-accent); --transport-background: var(--llm-surface); }
+.ops-demo .project-timeline { --transport-accent: var(--archive-accent); --transport-background: var(--archive-control); }
+.market-lab .project-timeline { --transport-accent: var(--market-blue); --transport-background: var(--market-control); }
+.project-timeline[data-alternate-segment] { --transport-active: var(--transport-secondary); }
+.project-timeline > button[type="button"] {
+  display: grid;
+  place-items: center;
+  width: clamp(32px, 3.4vw, 42px);
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.project-timeline > button[type="button"]:first-child {
+  background: var(--transport-active);
+  color: #192129;
+}
+.project-timeline > button[type="button"]:disabled { opacity: .4; cursor: default; }
+.project-timeline > button[type="button"]:not(:disabled):hover { box-shadow: inset 0 0 0 1px var(--transport-active); filter: brightness(1.09); }
+.project-timeline button svg { display: block; width: 18px; height: 18px; }
+.project-timeline > :focus-visible { outline: 2px solid var(--transport-active); outline-offset: 1px; }
+.project-timeline .project-time {
+  display: block;
+  padding-inline: .12rem;
+  color: inherit;
+  font: 670 clamp(.63rem, 1.15vw, .76rem)/1.2 ui-monospace, Consolas, monospace;
+  letter-spacing: -.025em;
+  white-space: nowrap;
+}
+.project-timeline > input[type="range"] {
+  appearance: none;
+  min-width: 0;
+  width: 100%;
+  height: 38px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--transport-active);
+  cursor: ew-resize;
+  touch-action: pan-y;
+  --track: linear-gradient(90deg, currentColor 0 var(--played), #ffffff45 var(--played) 100%);
+}
+.project-timeline[data-segmented] > input[type="range"] {
+  --first-played: min(var(--played), var(--segment-at));
+  --second-played: max(var(--played), var(--segment-at));
+  --track: linear-gradient(90deg,
+    var(--transport-accent) 0% var(--first-played),
+    var(--transport-primary-track) var(--first-played) var(--segment-at),
+    var(--transport-secondary) var(--segment-at) var(--second-played),
+    var(--transport-secondary-track) var(--second-played) 100%);
+}
+.project-timeline input::-webkit-slider-runnable-track { height: 5px; background: var(--track); border-radius: 6px; }
+.project-timeline input::-moz-range-track { height: 5px; background: var(--track); border-radius: 6px; }
+.project-timeline input::-webkit-slider-thumb {
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  margin-top: -5px;
+  border: 2px solid #152026;
+  border-radius: 50%;
+  background: var(--transport-active);
+  box-shadow: 0 0 0 1px var(--transport-active);
+}
+.project-timeline input::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #152026;
+  border-radius: 50%;
+  background: var(--transport-active);
+  box-shadow: 0 0 0 1px var(--transport-active);
+}
+[data-project-timeline-enhanced] > .project-timeline {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  padding: .2rem 0;
+  border: 0;
+}
+.pk-controls[data-project-timeline-enhanced] { grid-template-columns: minmax(0, 1fr) auto; gap: .35rem; }
+.pk-controls[data-project-timeline-enhanced] .pk-arrows { grid-column: 2; grid-row: 1; }
+.pk-controls[data-project-timeline-enhanced] .project-timeline { grid-column: 1; }
+.pr-controls[data-project-timeline-enhanced] { grid-template-columns: minmax(0,1fr) auto; }
+.pr-controls[data-project-timeline-enhanced] .pr-timeline { grid-column: 1; grid-row: 2; }
+.pr-controls[data-project-timeline-enhanced] .pr-step-buttons { grid-column: 2; grid-row: 2; }
+.sl-controls[data-sl-chapter-controls] { grid-template-columns: minmax(0,1fr); }
+.sl-controls[data-sl-chapter-controls] .sl-range { min-height: 0; }
+@media (max-width: 540px) {
+  .pk-controls[data-project-timeline-enhanced] .project-timeline { grid-column: 1/-1; }
+  .pk-controls[data-project-timeline-enhanced] .pk-arrows { grid-row: 2; }
+  .project-timeline .project-time { padding-inline: 0; letter-spacing: -.06em; }
+}

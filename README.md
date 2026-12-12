@@ -4,11 +4,17 @@
 
 A Python solver that turns a list of boxes into a loading plan for one or more containers. It returns each item's position and orientation, the container it fits in, and items left outside the plan.
 
-**[Open the live 3D demo](https://ravhello.github.io/Insightfully-3D-bin-packing/assets/demo-3d.html)** · [Project overview](https://ravhello.github.io/Insightfully-3D-bin-packing/) · [Palletways load-planning case study](https://insightfully.it/en/projects/palletways/) · [Benchmark](#benchmark)
+**[Run the trailer replay](https://ravhello.github.io/Insightfully-3D-bin-packing/#replay)** · [Inspect the load order](https://ravhello.github.io/Insightfully-3D-bin-packing/#plan) · [Open the Plotly solver demo](https://ravhello.github.io/Insightfully-3D-bin-packing/assets/demo-3d.html) · [Benchmark](#benchmark)
 
-![Insightfully load planning animation showing a rejected stack and a final six-carton plan](docs/assets/insightfully-load-demo.gif)
+[![Palletways replay preview: 42 pallets placed over two levels in a simulated trailer](docs/assets/palletways-42-featured.webp)](https://ravhello.github.io/Insightfully-3D-bin-packing/#replay)
 
-*Insightfully showcase · A six-carton example illustrates a stacking limit, an alternative placement, and the final load.*
+## Palletways trailer showcase
+
+The same **42-pallet synthetic batch** is loaded twice into a simulated 13.63 × 2.48 × 2.66 m trailer. The floor-only baseline carries 33. The two-level plan carries all 42, placing 26 on the floor and 16 above other pallets. It occupies **10.80 m** of length compared with 13.50 m in the floor-only baseline. The loaded payload is **18,243 kg** against the fixture’s 24,000 kg limit.
+
+In the replay, select the stacked load to inspect each placement. The [technical panel](https://ravhello.github.io/Insightfully-3D-bin-packing/#plan) displays the loading step, coordinates, rotated size, supporting pallet, contact percentage, cumulative payload and lateral centre offset. The [fixture JSON](docs/assets/palletways/project-packing-fixture-b4c92a657265d584.json) includes the alternative plan and the initial staging positions.
+
+The axes run across the trailer (X), up (Y) and from the front bulkhead towards the rear doors (Z). Weights and dimensions use kilograms and centimetres in the fixture. The simulation shows this batch and these constraints. Its replay timing describes the animation. Vehicle-specific axle loads, securing and handling safety require their own checks. [Insightfully case study](https://insightfully.it/en/projects/palletways/)
 
 ## Try the solver
 
@@ -35,7 +41,7 @@ python -m demo.interactive --offline --output build/demo-3d.html
 
 ![Original Insightfully pitch recording showing a rotating Plotly container and its item legend](docs/assets/plotly-pitch.gif)
 
-This walkthrough came from slide 4 of the Insightfully pitch deck. It shows the historical [`example0` load](example0.py), with the camera orbit and the legend visible throughout.
+This walkthrough came from slide 4 of the Insightfully pitch deck. It shows the historical [`example0` load](example0.py), with the camera orbit and the legend visible throughout. The [six-carton walkthrough](docs/assets/insightfully-load-demo.gif) is also available.
 
 ## Inside the solver
 
