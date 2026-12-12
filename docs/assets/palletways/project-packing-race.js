@@ -111,7 +111,11 @@
         const resolved = plan.jobs.filter((job) => elapsed >= job.at + job.duration * seat);
         const placed = resolved.filter((job) => !job.rejected).map((job) => job.item);
         const rejectedIds = resolved.filter((job) => job.rejected).map((job) => job.id);
-        return {actors, placed, rejectedIds, finished: elapsed >= plan.end};
+        const latest = resolved.reduce((last, job) => {
+            if (job.rejected) return last;
+            return !last || job.at + job.duration * seat > last.at + last.duration * seat ? job : last;
+        }, null);
+        return {actors, placed, rejectedIds, latest: latest?.item, finished: elapsed >= plan.end};
     }
 
     window.InsightfullyPackingRace = function createPackingRace(root, truck) {
@@ -158,9 +162,9 @@
             return signedDistance.format(value).replace('-', '−');
         }
 
-        function updateCenterOfMass(lastPlaced) {
-            const x = lastPlaced?.centerOfMass?.[0];
-            const centerX = Number.isFinite(x) ? x : null;
+        function updateCenterOfMass(placed, mass) {
+            const centerX = mass ? placed.reduce((sum, item) =>
+                sum + (item.position[0] + item.size[0] / 2) * item.weight, 0) / mass : null;
             if (centerX === lastCenterX) return;
             lastCenterX = centerX;
             const ready = centerX !== null;
@@ -235,7 +239,9 @@
                 ? translate('{id} · {metres} m al prelievo', {id: operation.id, metres: distance.format(operation.pickupDistance)})
                 : optimized.finished ? translate('Tutti i pallet a bordo') : translate('Attesa del primo prelievo');
             text(choice, label);
-            updateCenterOfMass(optimized.placed.at(-1));
+            const mass = optimized.placed.reduce((sum, item) => sum + item.weight, 0);
+            updateCenterOfMass(optimized.placed, mass);
+            return {placed: optimized.placed, latest: optimized.latest, mass, operation, label, finished: optimized.finished};
         }
 
         return { show, draw, setFocus, get focused() { return focused; }, optimized: plans.optimized.jobs,

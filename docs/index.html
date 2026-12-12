@@ -17,16 +17,16 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/assets/portfolio/favicon.png" type="image/png">
-  <link rel="stylesheet" href="assets/project-portfolio.css">
+  <link rel="stylesheet" href="assets/project-portfolio.css?v=live-method">
   <link rel="stylesheet" href="/assets/portfolio/v1.css">
   <link rel="stylesheet" href="assets/palletways/project-packing.css">
   <link rel="stylesheet" href="assets/palletways/project-timeline.css">
   <script src="assets/palletways/replay-en.js" defer></script>
   <script src="assets/palletways/project-viewport.js" defer></script>
   <script src="assets/palletways/project-packing-truck.js" defer></script>
-  <script src="assets/palletways/project-packing-race.js" defer></script>
-  <script src="assets/palletways/project-packing.js" defer></script>
-  <script src="assets/palletways/plan-inspector.js" defer></script>
+  <script src="assets/palletways/project-packing-race.js?v=live-method" defer></script>
+  <script src="assets/palletways/project-packing.js?v=live-method" defer></script>
+  <script src="assets/palletways/plan-inspector.js?v=live-method" defer></script>
 </head>
 <body class="portfolio-page packing-portfolio">
   <a class="project-skip" href="#content">Skip to content</a>
@@ -61,7 +61,7 @@
       <header class="packing-section-head">
         <div>
           <h2 id="replay-title">One load, two loading strategies</h2>
-          <p>Follow the same batch of 42 pallets into two simulated trailers. Then open the stacked plan to inspect individual placements or switch to the carton case to see a stack rejected on weight.</p>
+          <p>Follow the same batch of 42 pallets through both loading strategies. The replay shows the active decision, the proposed pose, its support and the payload as each pallet is seated.</p>
         </div>
         <a href="https://insightfully.it/en/projects/palletways/">Read the Insightfully case ↗</a>
       </header>
@@ -71,6 +71,17 @@
         <p class="pk-brand"><svg width="20" height="20" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3ZM4 7.5l8 4.5 8-4.5M12 12v9" /></svg> Load planning simulator</p>
         <p class="pk-tag">Truck first, then the box</p>
       </header>
+      <section class="packing-live-method" aria-labelledby="packing-live-title" data-pk-method hidden>
+        <div class="packing-live-lead">
+          <h3 id="packing-live-title" data-pk-method-stage>Compare the plans</h3>
+          <p data-pk-method-decision>Same 42-pallet batch and trailer</p>
+        </div>
+        <dl class="packing-live-values">
+          <div><dt>Item and pose (X, Y, Z)</dt><dd data-pk-method-pose>—</dd></div>
+          <div><dt>Support check</dt><dd data-pk-method-support>—</dd></div>
+          <div><dt>Seated cargo and payload</dt><dd data-pk-method-payload>—</dd></div>
+        </dl>
+      </section>
       <div class="pk-scenarios" data-pk-ui role="group" aria-label="Container type" hidden>
         <button type="button" class="pk-scenario" data-pk-scenario="truck" aria-pressed="true">
           <svg width="20" height="20" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h12v12H2zM14 9h4l4 4v4h-8" /><circle cx="6" cy="18" r="2" /><circle cx="18" cy="18" r="2" /></svg><span><strong>Truck</strong><small>13.63 × 2.48 × 2.66 m</small></span>
@@ -422,12 +433,11 @@
       <p class="pk-footnote">The map distributes each unit’s weight assuming uniform density. Axle loads, stability and securing are checked separately for road transport.</p>
       <p class="pk-readout" role="status" data-pk-readout></p>
     </div>
-    </section>
-    <section class="project-wrap project-section packing-analysis" id="plan" aria-labelledby="plan-title">
+      <section class="packing-analysis" id="plan" aria-labelledby="plan-title">
       <header class="packing-section-head">
         <div>
           <h2 id="plan-title">Inspect the trailer plan</h2>
-          <p>Read the fixture in loading order. For each pallet you can inspect its pose, see what carries its weight and check the accumulated payload at that step.</p>
+          <p>The selector follows the replay. Choose a pallet to inspect its planned pose, support and accumulated payload in the fixture’s loading order.</p>
         </div>
         <a href="assets/palletways/project-packing-fixture-b4c92a657265d584.json" download>Download the fixture JSON ↓</a>
       </header>
@@ -441,11 +451,12 @@
           <label for="packing-plan-step">Pallet in loading order</label>
           <select id="packing-plan-step"></select>
           <p data-plan-detail></p>
+          <button type="button" class="packing-follow" data-plan-follow aria-pressed="true">Follow replay</button>
         </div>
         <dl class="packing-inspector-values">
           <div><dt>Placement (X, Y, Z)</dt><dd data-plan-position></dd></div>
           <div><dt>Placed size (W × H × D)</dt><dd data-plan-size></dd><small data-plan-orientation></small></div>
-          <div><dt>Weight / loaded so far</dt><dd data-plan-weight></dd></div>
+          <div><dt>Weight / cumulative in fixture order</dt><dd data-plan-weight></dd></div>
           <div><dt>Support / contact area</dt><dd data-plan-support></dd></div>
           <div><dt>Final load borne / limit</dt><dd data-plan-bearing></dd></div>
           <div><dt>Lateral centre offset after placement</dt><dd data-plan-balance></dd></div>
@@ -459,6 +470,7 @@
           <p>The replay illustrates picking and loading. Its timings describe the animation. The lateral centre calculation assumes uniform mass within each pallet. In a real operation the applicable checks include axle loads, load securing, vehicle-specific clearances and safety around handling equipment.</p>
         </div>
       </details>
+      </section>
     </section>
     <section class="project-wrap project-section packing-comparison" id="solver" aria-labelledby="solver-title">
       <div>

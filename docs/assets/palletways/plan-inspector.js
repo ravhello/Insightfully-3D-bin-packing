@@ -7,6 +7,14 @@
 
   const select = root.querySelector("select");
   const detail = root.querySelector("[data-plan-detail]");
+  const follow = root.querySelector("[data-plan-follow]");
+  let latest;
+  let followSelection;
+  replay.addEventListener("packing:placement", (event) => {
+    if (event.detail.scenario !== "truck") return;
+    latest = event.detail.itemId;
+    followSelection?.();
+  });
   const fields = Object.fromEntries(
     ["position", "size", "orientation", "weight", "support", "bearing", "balance"]
       .map(key => [key, root.querySelector("[data-plan-" + key + "]")])
@@ -52,8 +60,23 @@
         fields.balance.textContent = signed.format(offset) + " cm";
       }
 
-      select.value = items.find(item => item.support)?.id ?? items[0].id;
-      select.addEventListener("change", show);
+      followSelection = () => {
+        if (follow.getAttribute("aria-pressed") !== "true") return;
+        const id = latest ?? items[0].id;
+        if (select.value === id) return;
+        select.value = id;
+        show();
+      };
+      select.addEventListener("change", () => {
+        follow.setAttribute("aria-pressed", "false");
+        show();
+      });
+      follow.addEventListener("click", () => {
+        const enable = follow.getAttribute("aria-pressed") !== "true";
+        follow.setAttribute("aria-pressed", String(enable));
+        if (enable) followSelection();
+      });
+      followSelection();
       show();
       root.hidden = false;
     } catch (error) {

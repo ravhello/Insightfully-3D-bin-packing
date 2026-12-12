@@ -996,6 +996,57 @@
             cartonAlert.hidden = false;
         }
 
+        const method = find('method');
+        const methodStage = find('method-stage');
+        const methodDecision = find('method-decision');
+        const methodPose = find('method-pose');
+        const methodSupport = find('method-support');
+        const methodPayload = find('method-payload');
+        let methodKey;
+
+        function updateMethod(step, progress, state = null) {
+            if (!method) return;
+            const loaded = state?.placed ?? shown.slice(0, Math.max(0, displayedCount));
+            const selection = scenario === 'truck' ? (race?.focused ? inspectedTruckPallet : null)
+                : (!playing ? selected : null);
+            const chosen = selection ? loaded.find((item) => item.id === selection) : null;
+            const item = chosen ?? state?.latest ?? loaded.at(-1);
+            const rejected = scenario === 'box' && step.status === 'rejected' && progress >= rejectedAt;
+            const decision = rejected ? 'The base cannot carry this carton. Try another pose.' : state?.label ?? title.textContent;
+            const mass = state?.mass ?? loaded.reduce((sum, item) => sum + item.weight, 0);
+            const complete = state?.finished || step === timeline.steps.at(-1);
+            const key = [scenario, step.status, item?.id, rejected, decision, loaded.length, mass, Boolean(chosen), complete].join('|');
+            if (key === methodKey) return;
+            methodKey = key;
+            method.hidden = false;
+            method.toggleAttribute('data-placement-rejected', rejected);
+            methodStage.textContent = rejected ? 'Placement rejected'
+                : chosen ? (scenario === 'truck' ? 'Selected pallet' : 'Selected carton')
+                : step.status === 'compare' ? 'Compare the plans'
+                : complete ? 'Load complete'
+                : scenario === 'truck' ? 'Closest feasible placement' : 'Placement under constraints';
+            methodDecision.textContent = decision;
+            methodPayload.textContent = loaded.length + ' / ' + fixture.items.length + ' · ' +
+                number.format(mass) + ' / ' + number.format(fixture.bin.maxWeight) + ' kg';
+
+            if (rejected) {
+                const proposal = fixture.rejected;
+                methodPose.textContent = proposal.id + ' · ' + proposal.position.join(', ') + ' cm';
+                methodSupport.textContent = proposal.support + ' · ' + proposal.weight + ' kg > ' + proposal.capacity + ' kg';
+            } else if (item) {
+                const support = item.support && fixture.items.find((entry) => entry.id === item.support);
+                methodPose.textContent = item.id + ' · ' + item.position.join(', ') + ' cm';
+                methodSupport.textContent = support
+                    ? support.id + ' · ' + item.weight + ' / ' + support.capacity + ' kg' +
+                        (item.supportSurfacePercent ? ' · ' + item.supportSurfacePercent + '% contact' : '')
+                    : 'Floor · 0 cm above deck';
+            } else {
+                methodPose.textContent = '—';
+                methodSupport.textContent = step.status === 'compare' ? '33 floor-only / 42 two-level' : 'Awaiting the first placement';
+            }
+            root.dispatchEvent(new CustomEvent('packing:placement', {detail: {scenario, itemId: item?.id ?? null}}));
+        }
+
         function draw(motion = lastMotion) {
             lastMotion = motion;
             const step = timeline.steps[index];
@@ -1015,9 +1066,11 @@
                     step.at + (step.motion ? (progress >= 1 ? step.motion - 1 : step.motion * progress) : 0);
                 const loaded = race.focused ? loadedTruckPallets() : [];
                 const inspected = inspectedPallet(loaded);
-                race.draw(cursor - truckLead, angle, inspected?.id ?? selected, inspected?.support);
+                const state = race.draw(cursor - truckLead, angle, inspected?.id ?? selected, inspected?.support);
+                updateMethod(step, progress, state);
                 return;
             }
+            updateMethod(step, progress);
             if (race && scenario === 'truck') return;
             scene.innerHTML = renderer(fixture, shown, angle, selected, {
                 ...motion,
